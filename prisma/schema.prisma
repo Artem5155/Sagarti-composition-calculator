@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Collection {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  description  String?
+  imageUrl     String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  compositions Composition[]
+
+  @@index([isActive])
+}
+
+model Composition {
+  id           String               @id @default(cuid())
+  collectionId String
+  name         String
+  slug         String
+  description  String?
+  imageUrl     String?
+  isActive     Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  collection   Collection           @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  elements     CompositionElement[]
+
+  @@unique([collectionId, slug])
+  @@index([collectionId, isActive])
+}
+
+model CompositionElement {
+  id                          String      @id @default(cuid())
+  compositionId               String
+  label                       String
+  offsetFromProjectHeightMm   Int
+  sortOrder                   Int         @default(0)
+  createdAt                   DateTime    @default(now())
+  updatedAt                   DateTime    @updatedAt
+  composition                 Composition @relation(fields: [compositionId], references: [id], onDelete: Cascade)
+
+  @@unique([compositionId, label])
+  @@index([compositionId, sortOrder])
+}
