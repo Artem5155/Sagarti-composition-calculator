@@ -1,0 +1,203 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+
+import {
+  calculateSuspensionLengths,
+  getMinimumProjectHeight,
+  type SuspensionElement,
+  type SuspensionResult,
+} from "@/lib/calculation";
+
+type SuspensionCalculatorProps = {
+  elements: SuspensionElement[];
+};
+
+export function SuspensionCalculator({ elements }: SuspensionCalculatorProps) {
+  const minimumHeight = useMemo(() => getMinimumProjectHeight(elements), [elements]);
+  const [height, setHeight] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<SuspensionResult[] | null>(null);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const normalizedHeight = height.trim();
+
+    if (!/^\d+$/.test(normalizedHeight)) {
+      setError("Введите проектную высоту целым числом в миллиметрах.");
+      setResults(null);
+      return;
+    }
+
+    const projectHeightMm = Number(normalizedHeight);
+
+    if (!Number.isSafeInteger(projectHeightMm) || projectHeightMm <= 0) {
+      setError("Проектная высота должна быть целым положительным числом.");
+      setResults(null);
+      return;
+    }
+
+    if (projectHeightMm < minimumHeight) {
+      setError(
+        `Для этой композиции проектная высота должна быть не меньше ${minimumHeight.toLocaleString("ru-RU")} мм.`,
+      );
+      setResults(null);
+      return;
+    }
+
+    setError(null);
+    setResults(calculateSuspensionLengths(projectHeightMm, elements));
+  }
+
+  if (elements.length === 0) {
+    return (
+      <div className="empty-panel">
+        <p className="text-lg font-semibold text-slate-900">Расчёт пока недоступен</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          Сначала необходимо добавить элементы композиции.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="surface-card">
+      <div className="grid lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="min-w-0 border-b border-emerald-950/10 bg-emerald-950 p-5 text-white sm:p-8 lg:border-b-0 lg:border-r">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-200">
+            Калькулятор
+          </p>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+            Введите проектную высоту
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-emerald-50/75">
+            Расстояние от потолка до самого нижнего элемента композиции. Все значения
+            указываются в миллиметрах.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-7" noValidate>
+            <label htmlFor="project-height" className="text-sm font-medium text-emerald-50">
+              Проектная высота, мм
+            </label>
+            <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-2xl bg-white p-1.5 shadow-inner sm:flex-row sm:gap-0">
+              <input
+                id="project-height"
+                name="projectHeightMm"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={height}
+                onChange={(event) => {
+                  setHeight(event.target.value);
+                  if (error) setError(null);
+                  if (results) setResults(null);
+                }}
+                placeholder="Например, 2500"
+                aria-describedby="height-hint height-error"
+                aria-invalid={Boolean(error)}
+                className="w-full min-w-0 rounded-xl px-4 py-3 text-base font-medium text-slate-950 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-600 sm:flex-1"
+              />
+              <button
+                type="submit"
+                className="w-full shrink-0 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-emerald-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:px-6"
+              >
+                Рассчитать
+              </button>
+            </div>
+            <p id="height-hint" className="mt-3 text-xs leading-5 text-emerald-100/65">
+              Минимум для этой композиции: {minimumHeight.toLocaleString("ru-RU")} мм
+            </p>
+            {error ? (
+              <p
+                id="height-error"
+                role="alert"
+                className="mt-4 rounded-xl border border-red-200/20 bg-red-300/10 px-4 py-3 text-sm leading-5 text-red-100"
+              >
+                {error}
+              </p>
+            ) : null}
+          </form>
+        </div>
+
+        <div className="min-w-0 p-4 sm:p-8">
+          <div className="mb-5 flex flex-col items-start justify-between gap-3 min-[390px]:flex-row min-[390px]:items-center">
+            <div>
+              <p className="eyebrow">Результат</p>
+              <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
+                Длины подвесов
+              </h3>
+            </div>
+            {results ? (
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
+                Проектная высота: {Number(height).toLocaleString("ru-RU")} мм
+              </span>
+            ) : null}
+          </div>
+
+          {results ? (
+            <>
+              <div className="grid gap-3 sm:hidden">
+                {results.map((result) => (
+                  <article
+                    key={result.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-4"
+                  >
+                    <div className="flex min-w-0 items-center justify-between gap-3">
+                      <span className="truncate font-semibold text-slate-950">{result.label}</span>
+                      <span className="shrink-0 text-xs text-slate-500">
+                        offset {result.offsetFromProjectHeightMm.toLocaleString("ru-RU")} мм
+                      </span>
+                    </div>
+                    <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
+                      <span className="text-xs uppercase tracking-wider text-slate-500">Длина</span>
+                      <span className="text-2xl font-bold text-emerald-800">
+                        {result.lengthMm.toLocaleString("ru-RU")} мм
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="hidden overflow-hidden rounded-2xl border border-slate-200 sm:block">
+                <table className="w-full border-collapse text-left">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-5 py-4 font-semibold">Элемент</th>
+                    <th className="px-5 py-4 font-semibold">Offset, мм</th>
+                    <th className="px-5 py-4 text-right font-semibold">Длина, мм</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {results.map((result) => (
+                    <tr key={result.id} className="text-sm text-slate-700">
+                      <td className="px-5 py-4 font-semibold text-slate-950">{result.label}</td>
+                      <td className="px-5 py-4">
+                        {result.offsetFromProjectHeightMm.toLocaleString("ru-RU")}
+                      </td>
+                      <td className="px-5 py-4 text-right text-lg font-bold text-emerald-800">
+                        {result.lengthMm.toLocaleString("ru-RU")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="grid min-h-64 place-items-center rounded-2xl border border-dashed border-emerald-900/20 bg-emerald-50/45 px-6 text-center">
+              <div>
+                <span className="mx-auto grid size-12 place-items-center rounded-full bg-emerald-100 text-xl text-emerald-800">
+                  ↓
+                </span>
+                <p className="mt-4 font-semibold text-slate-800">Результаты появятся здесь</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  Введите проектную высоту и нажмите «Рассчитать».
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

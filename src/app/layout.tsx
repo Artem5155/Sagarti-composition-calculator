@@ -3,8 +3,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sagarti — калькулятор подвесов",
-  description: "Расчёт длины подвесов декоративных композиций.",
+  title: {
+    default: "Sagarti — калькулятор подвесов",
+    template: "%s — Sagarti",
+  },
+  description: "Расчёт длины подвесов декоративных интерьерных композиций.",
 };
 
 export default function RootLayout({
@@ -14,7 +17,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        {children}
+      </body>
     </html>
   );
 }
