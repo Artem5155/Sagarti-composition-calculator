@@ -9,18 +9,14 @@ import {
   rgb,
 } from "pdf-lib";
 
-type PdfElement = {
-  label: string;
-  offsetFromProjectHeightMm: number;
-  lengthMm: number;
-};
+import type { SuspensionElementResult } from "@/lib/calculation";
 
 type CreateSuspensionPdfInput = {
   collectionName: string;
   compositionName: string;
   projectHeightMm: number;
   calculatedAt: Date;
-  elements: PdfElement[];
+  elements: SuspensionElementResult[];
 };
 
 const PAGE_WIDTH = 595.28;
@@ -58,27 +54,33 @@ export async function createSuspensionPdf(input: CreateSuspensionPdfInput) {
 
   y = drawDocumentHeader(page, regular, bold, y);
   y = drawMetadata(page, regular, bold, y, input);
-  y -= 18;
+  y -= 10;
 
-  const columnWidths = [CONTENT_WIDTH * 0.42, CONTENT_WIDTH * 0.29, CONTENT_WIDTH * 0.29];
-  y = drawTableHeader(page, regular, bold, y, columnWidths);
+  const columnWidths = [CONTENT_WIDTH * 0.34, CONTENT_WIDTH * 0.33, CONTENT_WIDTH * 0.33];
 
-  for (const [index, element] of input.elements.entries()) {
-    if (y < 104) {
+  for (const element of input.elements) {
+    if (y < 150) {
       page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
       y = drawContinuationHeader(page, regular, bold);
-      y = drawTableHeader(page, regular, bold, y, columnWidths);
     }
 
-    y = drawTableRow(page, regular, y, columnWidths, element, index);
+    y = drawElementTitle(page, bold, y, element.name, element.label);
+    y = drawTableHeader(page, bold, y, columnWidths);
+
+    for (const [index, mountPoint] of element.mountPoints.entries()) {
+      if (y < 104) {
+        page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+        y = drawContinuationHeader(page, regular, bold);
+        y = drawElementTitle(page, bold, y, `${element.name} — продолжение`, element.label);
+        y = drawTableHeader(page, bold, y, columnWidths);
+      }
+
+      y = drawTableRow(page, regular, y, columnWidths, mountPoint, index);
+    }
+
+    y -= 18;
   }
 
-  if (y < 116) {
-    page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-    y = drawContinuationHeader(page, regular, bold);
-  }
-
-  drawFormulaNote(page, regular, bold, y - 20);
   drawPageNumbers(document, regular);
 
   return document.save();
@@ -194,12 +196,30 @@ function drawContinuationHeader(page: PDFPage, regular: PDFFont, bold: PDFFont) 
     font: regular,
     color: rgb(0.42, 0.48, 0.46),
   });
-  return y - 28;
+  return y - 30;
+}
+
+function drawElementTitle(page: PDFPage, bold: PDFFont, y: number, name: string, label: string) {
+  const title = fitText(`${name} (${label})`, bold, 11, CONTENT_WIDTH - 20);
+  page.drawRectangle({
+    x: MARGIN,
+    y: y - 27,
+    width: CONTENT_WIDTH,
+    height: 27,
+    color: rgb(0.94, 0.97, 0.96),
+  });
+  page.drawText(title, {
+    x: MARGIN + 10,
+    y: y - 18,
+    size: 11,
+    font: bold,
+    color: rgb(0.05, 0.32, 0.25),
+  });
+  return y - 27;
 }
 
 function drawTableHeader(
   page: PDFPage,
-  regular: PDFFont,
   bold: PDFFont,
   y: number,
   widths: number[],
@@ -213,7 +233,7 @@ function drawTableHeader(
     color: rgb(0.05, 0.32, 0.25),
   });
 
-  const labels = ["Обозначение", "Смещение от Hпр", "Длина подвеса"];
+  const labels = ["Точка крепления", "Смещение от Hпр", "Длина подвеса"];
   let x = MARGIN;
   labels.forEach((label, index) => {
     const textWidth = bold.widthOfTextAtSize(label, 8.5);
@@ -227,7 +247,6 @@ function drawTableHeader(
     x += widths[index];
   });
 
-  void regular;
   return y - height;
 }
 
@@ -236,7 +255,7 @@ function drawTableRow(
   font: PDFFont,
   y: number,
   widths: number[],
-  element: PdfElement,
+  mountPoint: SuspensionElementResult["mountPoints"][number],
   index: number,
 ) {
   const height = 29;
@@ -251,9 +270,9 @@ function drawTableRow(
   }
 
   const values = [
-    fitText(element.label, font, 9.5, widths[0] - 20),
-    `${formatNumber(element.offsetFromProjectHeightMm)} мм`,
-    `${formatNumber(element.lengthMm)} мм`,
+    fitText(mountPoint.label, font, 9.5, widths[0] - 20),
+    `${formatNumber(mountPoint.offsetFromProjectHeightMm)} мм`,
+    `${formatNumber(mountPoint.lengthMm)} мм`,
   ];
   let x = MARGIN;
 
@@ -276,32 +295,6 @@ function drawTableRow(
     color: rgb(0.84, 0.87, 0.86),
   });
   return y - height;
-}
-
-function drawFormulaNote(page: PDFPage, regular: PDFFont, bold: PDFFont, y: number) {
-  page.drawRectangle({
-    x: MARGIN,
-    y: y - 54,
-    width: CONTENT_WIDTH,
-    height: 54,
-    borderWidth: 0.8,
-    borderColor: rgb(0.78, 0.85, 0.82),
-    color: rgb(0.95, 0.98, 0.97),
-  });
-  page.drawText("Формула расчёта", {
-    x: MARGIN + 14,
-    y: y - 20,
-    size: 9,
-    font: bold,
-    color: rgb(0.05, 0.32, 0.25),
-  });
-  page.drawText("Длина подвеса = проектная высота − смещение от Hпр", {
-    x: MARGIN + 14,
-    y: y - 39,
-    size: 9,
-    font: regular,
-    color: rgb(0.23, 0.29, 0.27),
-  });
 }
 
 function drawPageNumbers(document: PDFDocument, font: PDFFont) {

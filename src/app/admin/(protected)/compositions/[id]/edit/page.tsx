@@ -24,9 +24,18 @@ export default async function EditCompositionPage({ params }: EditCompositionPag
           orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
           select: {
             id: true,
+            name: true,
             label: true,
-            offsetFromProjectHeightMm: true,
             sortOrder: true,
+            mountPoints: {
+              orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+              select: {
+                id: true,
+                label: true,
+                offsetFromProjectHeightMm: true,
+                sortOrder: true,
+              },
+            },
           },
         },
       },

@@ -2,6 +2,37 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+const seedElements = [
+  {
+    name: "Скат 1",
+    label: "skate-1",
+    sortOrder: 0,
+    mountPoints: [
+      { label: "L1", offsetFromProjectHeightMm: 0, sortOrder: 0 },
+      { label: "L2", offsetFromProjectHeightMm: 150, sortOrder: 1 },
+      { label: "L3", offsetFromProjectHeightMm: 300, sortOrder: 2 },
+    ],
+  },
+  {
+    name: "Скат 2",
+    label: "skate-2",
+    sortOrder: 1,
+    mountPoints: [
+      { label: "L1", offsetFromProjectHeightMm: 200, sortOrder: 0 },
+      { label: "L2", offsetFromProjectHeightMm: 350, sortOrder: 1 },
+    ],
+  },
+  {
+    name: "Скат 3",
+    label: "skate-3",
+    sortOrder: 2,
+    mountPoints: [
+      { label: "L1", offsetFromProjectHeightMm: 450, sortOrder: 0 },
+      { label: "L2", offsetFromProjectHeightMm: 650, sortOrder: 1 },
+    ],
+  },
+];
+
 async function main() {
   const collection = await prisma.collection.upsert({
     where: { slug: "vozdushnye-skaty" },
@@ -27,45 +58,37 @@ async function main() {
     },
     update: {
       name: "Стая скатов",
-      description: "Тестовая композиция из четырёх элементов.",
+      description: "Тестовая композиция с несколькими декоративными скатами и точками крепления.",
       isActive: true,
     },
     create: {
       collectionId: collection.id,
       name: "Стая скатов",
       slug: "staya-skatov",
-      description: "Тестовая композиция из четырёх элементов.",
+      description: "Тестовая композиция с несколькими декоративными скатами и точками крепления.",
       isActive: true,
     },
   });
 
-  const elements = [
-    { label: "L1", offsetFromProjectHeightMm: 0, sortOrder: 0 },
-    { label: "L2", offsetFromProjectHeightMm: 250, sortOrder: 1 },
-    { label: "L3", offsetFromProjectHeightMm: 500, sortOrder: 2 },
-    { label: "L4", offsetFromProjectHeightMm: 750, sortOrder: 3 },
-  ];
+  await prisma.$transaction(async (transaction) => {
+    await transaction.compositionElement.deleteMany({
+      where: { compositionId: composition.id },
+    });
 
-  await prisma.$transaction(
-    elements.map((element) =>
-      prisma.compositionElement.upsert({
-        where: {
-          compositionId_label: {
-            compositionId: composition.id,
-            label: element.label,
+    for (const element of seedElements) {
+      await transaction.compositionElement.create({
+        data: {
+          compositionId: composition.id,
+          name: element.name,
+          label: element.label,
+          sortOrder: element.sortOrder,
+          mountPoints: {
+            create: element.mountPoints,
           },
         },
-        update: {
-          offsetFromProjectHeightMm: element.offsetFromProjectHeightMm,
-          sortOrder: element.sortOrder,
-        },
-        create: {
-          compositionId: composition.id,
-          ...element,
-        },
-      }),
-    ),
-  );
+      });
+    }
+  });
 
   console.log("Seed completed: Воздушные скаты / Стая скатов");
 }

@@ -5,8 +5,9 @@ import { FormEvent, useMemo, useState } from "react";
 import {
   calculateSuspensionLengths,
   getMinimumProjectHeight,
+  getMountPointCount,
   type SuspensionElement,
-  type SuspensionResult,
+  type SuspensionElementResult,
 } from "@/lib/calculation";
 
 type SuspensionCalculatorProps = {
@@ -16,9 +17,10 @@ type SuspensionCalculatorProps = {
 
 export function SuspensionCalculator({ compositionId, elements }: SuspensionCalculatorProps) {
   const minimumHeight = useMemo(() => getMinimumProjectHeight(elements), [elements]);
+  const mountPointCount = useMemo(() => getMountPointCount(elements), [elements]);
   const [height, setHeight] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [results, setResults] = useState<SuspensionResult[] | null>(null);
+  const [results, setResults] = useState<SuspensionElementResult[] | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfIsLoading, setPdfIsLoading] = useState(false);
 
@@ -85,20 +87,18 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
       link.remove();
       URL.revokeObjectURL(downloadUrl);
     } catch (downloadError) {
-      setPdfError(
-        downloadError instanceof Error ? downloadError.message : "Не удалось скачать PDF.",
-      );
+      setPdfError(downloadError instanceof Error ? downloadError.message : "Не удалось скачать PDF.");
     } finally {
       setPdfIsLoading(false);
     }
   }
 
-  if (elements.length === 0) {
+  if (mountPointCount === 0) {
     return (
       <div className="empty-panel">
         <p className="text-lg font-semibold text-slate-900">Расчёт пока недоступен</p>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Сначала необходимо добавить элементы композиции.
+          Сначала необходимо добавить элементы композиции и точки крепления.
         </p>
       </div>
     );
@@ -115,8 +115,8 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
             Введите проектную высоту
           </h2>
           <p className="mt-3 text-sm leading-6 text-emerald-50/75">
-            Расстояние от потолка до самого нижнего элемента композиции. Все значения
-            указываются в миллиметрах.
+            Расстояние от потолка до самой нижней точки всей композиции. Все значения указываются
+            в миллиметрах.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-7" noValidate>
@@ -181,51 +181,59 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
 
           {results ? (
             <>
-              <div className="grid gap-3 sm:hidden">
-                {results.map((result) => (
-                  <article
-                    key={result.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4"
-                  >
-                    <div className="flex min-w-0 items-center justify-between gap-3">
-                      <span className="truncate font-semibold text-slate-950">{result.label}</span>
-                      <span className="shrink-0 text-xs text-slate-500">
-                        offset {result.offsetFromProjectHeightMm.toLocaleString("ru-RU")} мм
-                      </span>
+              <div className="space-y-5">
+                {results.map((element) => (
+                  <section key={element.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                    <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+                      <h4 className="font-semibold text-slate-950">{element.name}</h4>
+                      <p className="mt-1 text-xs text-slate-500">Label элемента: {element.label}</p>
                     </div>
-                    <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
-                      <span className="text-xs uppercase tracking-wider text-slate-500">Длина</span>
-                      <span className="text-2xl font-bold text-emerald-800">
-                        {result.lengthMm.toLocaleString("ru-RU")} мм
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
 
-              <div className="hidden overflow-hidden rounded-2xl border border-slate-200 sm:block">
-                <table className="w-full border-collapse text-left">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="px-5 py-4 font-semibold">Элемент</th>
-                    <th className="px-5 py-4 font-semibold">Offset, мм</th>
-                    <th className="px-5 py-4 text-right font-semibold">Длина, мм</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 bg-white">
-                  {results.map((result) => (
-                    <tr key={result.id} className="text-sm text-slate-700">
-                      <td className="px-5 py-4 font-semibold text-slate-950">{result.label}</td>
-                      <td className="px-5 py-4">
-                        {result.offsetFromProjectHeightMm.toLocaleString("ru-RU")}
-                      </td>
-                      <td className="px-5 py-4 text-right text-lg font-bold text-emerald-800">
-                        {result.lengthMm.toLocaleString("ru-RU")}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                </table>
+                    <div className="grid gap-3 p-4 sm:hidden">
+                      {element.mountPoints.map((mountPoint) => (
+                        <article key={mountPoint.id} className="rounded-xl border border-slate-200 p-4">
+                          <div className="flex min-w-0 items-center justify-between gap-3">
+                            <span className="truncate font-semibold text-slate-950">{mountPoint.label}</span>
+                            <span className="shrink-0 text-xs text-slate-500">
+                              offset {mountPoint.offsetFromProjectHeightMm.toLocaleString("ru-RU")} мм
+                            </span>
+                          </div>
+                          <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
+                            <span className="text-xs uppercase tracking-wider text-slate-500">Длина</span>
+                            <span className="text-2xl font-bold text-emerald-800">
+                              {mountPoint.lengthMm.toLocaleString("ru-RU")} мм
+                            </span>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+
+                    <div className="hidden sm:block">
+                      <table className="w-full border-collapse text-left">
+                        <thead className="bg-white text-xs uppercase tracking-wider text-slate-500">
+                          <tr>
+                            <th className="px-5 py-4 font-semibold">Точка</th>
+                            <th className="px-5 py-4 font-semibold">Смещение, мм</th>
+                            <th className="px-5 py-4 text-right font-semibold">Длина, мм</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 bg-white">
+                          {element.mountPoints.map((mountPoint) => (
+                            <tr key={mountPoint.id} className="text-sm text-slate-700">
+                              <td className="px-5 py-4 font-semibold text-slate-950">{mountPoint.label}</td>
+                              <td className="px-5 py-4">
+                                {mountPoint.offsetFromProjectHeightMm.toLocaleString("ru-RU")}
+                              </td>
+                              <td className="px-5 py-4 text-right text-lg font-bold text-emerald-800">
+                                {mountPoint.lengthMm.toLocaleString("ru-RU")}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                ))}
               </div>
 
               <div className="mt-5 border-t border-slate-200 pt-5">

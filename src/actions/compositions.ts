@@ -33,7 +33,7 @@ function parseComposition(formData: FormData) {
 function databaseError(error: unknown): ActionState {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
-      return { message: "Проверьте slug композиции и уникальность label элементов." };
+      return { message: "Проверьте slug композиции, label элементов и обозначения точек крепления." };
     }
     if (error.code === "P2003") {
       return { message: "Выбранная коллекция больше не существует." };
@@ -50,6 +50,15 @@ function revalidateCompositionPaths(collectionSlug: string, compositionSlug: str
   revalidatePath(`/collections/${collectionSlug}/compositions/${compositionSlug}`);
   revalidatePath("/admin");
   revalidatePath("/admin/compositions");
+}
+
+function toElementCreateInput(element: ReturnType<typeof compositionSchema.parse>["elements"][number]) {
+  return {
+    name: element.name,
+    label: element.label,
+    sortOrder: element.sortOrder,
+    mountPoints: { create: element.mountPoints },
+  };
 }
 
 export async function createCompositionAction(
@@ -74,7 +83,7 @@ export async function createCompositionAction(
         slug: parsed.data.slug,
         description: parsed.data.description,
         imageUrl: parsed.data.imageUrl,
-        elements: { create: parsed.data.elements },
+        elements: { create: parsed.data.elements.map(toElementCreateInput) },
       },
     });
   } catch (error) {
@@ -118,10 +127,15 @@ export async function updateCompositionAction(
           imageUrl: parsed.data.imageUrl,
         },
       });
+
       await transaction.compositionElement.deleteMany({ where: { compositionId: id } });
-      if (parsed.data.elements.length > 0) {
-        await transaction.compositionElement.createMany({
-          data: parsed.data.elements.map((element) => ({ compositionId: id, ...element })),
+
+      for (const element of parsed.data.elements) {
+        await transaction.compositionElement.create({
+          data: {
+            compositionId: id,
+            ...toElementCreateInput(element),
+          },
         });
       }
     });

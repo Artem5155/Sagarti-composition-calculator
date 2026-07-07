@@ -39,17 +39,32 @@ model Composition {
 }
 
 model CompositionElement {
-  id                        String      @id @default(cuid())
-  compositionId             String
-  label                     String
-  offsetFromProjectHeightMm Int
-  sortOrder                 Int         @default(0)
-  createdAt                 DateTime    @default(now())
-  updatedAt                 DateTime    @updatedAt
-  composition               Composition @relation(fields: [compositionId], references: [id], onDelete: Cascade)
+  id            String              @id @default(cuid())
+  compositionId String
+  name          String
+  label         String
+  sortOrder     Int                 @default(0)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  composition   Composition         @relation(fields: [compositionId], references: [id], onDelete: Cascade)
+  mountPoints   ElementMountPoint[]
 
   @@unique([compositionId, label])
   @@index([compositionId, sortOrder])
+}
+
+model ElementMountPoint {
+  id                        String             @id @default(cuid())
+  elementId                 String
+  label                     String
+  offsetFromProjectHeightMm Int
+  sortOrder                 Int                @default(0)
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+  element                   CompositionElement @relation(fields: [elementId], references: [id], onDelete: Cascade)
+
+  @@unique([elementId, label])
+  @@index([elementId, sortOrder])
 }
 
 model Admin {

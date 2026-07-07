@@ -20,9 +20,15 @@ type CompositionFormProps = {
     imageUrl: string | null;
     elements: {
       id: string;
+      name: string;
       label: string;
-      offsetFromProjectHeightMm: number;
       sortOrder: number;
+      mountPoints: {
+        id: string;
+        label: string;
+        offsetFromProjectHeightMm: number;
+        sortOrder: number;
+      }[];
     }[];
   };
 };
@@ -38,16 +44,27 @@ export function CompositionForm({ collections, composition }: CompositionFormPro
   const [elements, setElements] = useState<EditableElement[]>(
     composition?.elements.map((element) => ({
       key: element.id,
+      name: element.name,
       label: element.label,
-      offsetFromProjectHeightMm: String(element.offsetFromProjectHeightMm),
       sortOrder: String(element.sortOrder),
+      mountPoints: element.mountPoints.map((mountPoint) => ({
+        key: mountPoint.id,
+        label: mountPoint.label,
+        offsetFromProjectHeightMm: String(mountPoint.offsetFromProjectHeightMm),
+        sortOrder: String(mountPoint.sortOrder),
+      })),
     })) || [],
   );
 
-  const serializedElements = elements.map(({ label, offsetFromProjectHeightMm, sortOrder }) => ({
+  const serializedElements = elements.map(({ name, label, sortOrder, mountPoints }) => ({
+    name,
     label,
-    offsetFromProjectHeightMm,
     sortOrder,
+    mountPoints: mountPoints.map(({ label: mountPointLabel, offsetFromProjectHeightMm, sortOrder: mountPointSortOrder }) => ({
+      label: mountPointLabel,
+      offsetFromProjectHeightMm,
+      sortOrder: mountPointSortOrder,
+    })),
   }));
 
   function updateName(nextName: string) {

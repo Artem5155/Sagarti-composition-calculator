@@ -28,6 +28,11 @@ const optionalImageUrlSchema = z
   })
   .transform((value) => value || null);
 
+const sortOrderSchema = z.coerce
+  .number({ message: "Порядок должен быть числом." })
+  .int("Порядок должен быть целым числом.")
+  .min(0, "Порядок не может быть отрицательным.");
+
 export const collectionSchema = z.object({
   name: z.string().trim().min(1, "Укажите название.").max(160, "Название слишком длинное."),
   slug: slugSchema,
@@ -35,16 +40,22 @@ export const collectionSchema = z.object({
   imageUrl: optionalImageUrlSchema,
 });
 
-export const compositionElementSchema = z.object({
-  label: z.string().trim().min(1, "Укажите label.").max(80, "Label слишком длинный."),
+export const elementMountPointSchema = z.object({
+  label: z.string().trim().min(1, "Укажите обозначение точки.").max(80, "Обозначение точки слишком длинное."),
   offsetFromProjectHeightMm: z.coerce
-    .number({ message: "Offset должен быть числом." })
-    .int("Offset должен быть целым числом.")
-    .min(0, "Offset не может быть отрицательным."),
-  sortOrder: z.coerce
-    .number({ message: "Порядок должен быть числом." })
-    .int("Порядок должен быть целым числом.")
-    .min(0, "Порядок не может быть отрицательным."),
+    .number({ message: "Смещение должно быть числом." })
+    .int("Смещение должно быть целым числом.")
+    .min(0, "Смещение не может быть отрицательным."),
+  sortOrder: sortOrderSchema,
+});
+
+export const compositionElementSchema = z.object({
+  name: z.string().trim().min(1, "Укажите название элемента.").max(160, "Название элемента слишком длинное."),
+  label: z.string().trim().min(1, "Укажите label элемента.").max(80, "Label элемента слишком длинный."),
+  sortOrder: sortOrderSchema,
+  mountPoints: z
+    .array(elementMountPointSchema)
+    .max(100, "Слишком много точек крепления у одного элемента."),
 });
 
 export const compositionSchema = z
@@ -57,18 +68,31 @@ export const compositionSchema = z
     elements: z.array(compositionElementSchema).max(200, "Слишком много элементов."),
   })
   .superRefine((value, context) => {
-    const labels = new Set<string>();
+    const elementLabels = new Set<string>();
 
-    value.elements.forEach((element, index) => {
-      const normalizedLabel = element.label.toLocaleLowerCase("ru-RU");
-      if (labels.has(normalizedLabel)) {
+    value.elements.forEach((element, elementIndex) => {
+      const normalizedElementLabel = element.label.toLocaleLowerCase("ru-RU");
+      if (elementLabels.has(normalizedElementLabel)) {
         context.addIssue({
           code: "custom",
-          path: ["elements", index, "label"],
-          message: `Label «${element.label}» повторяется.`,
+          path: ["elements", elementIndex, "label"],
+          message: `Label элемента «${element.label}» повторяется.`,
         });
       }
-      labels.add(normalizedLabel);
+      elementLabels.add(normalizedElementLabel);
+
+      const mountPointLabels = new Set<string>();
+      element.mountPoints.forEach((mountPoint, mountPointIndex) => {
+        const normalizedMountPointLabel = mountPoint.label.toLocaleLowerCase("ru-RU");
+        if (mountPointLabels.has(normalizedMountPointLabel)) {
+          context.addIssue({
+            code: "custom",
+            path: ["elements", elementIndex, "mountPoints", mountPointIndex, "label"],
+            message: `Точка крепления «${mountPoint.label}» повторяется внутри элемента.`,
+          });
+        }
+        mountPointLabels.add(normalizedMountPointLabel);
+      });
     });
   });
 

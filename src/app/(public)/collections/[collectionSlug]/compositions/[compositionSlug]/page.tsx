@@ -31,9 +31,18 @@ async function findComposition(collectionSlug: string, compositionSlug: string) 
         orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
         select: {
           id: true,
+          name: true,
           label: true,
-          offsetFromProjectHeightMm: true,
           sortOrder: true,
+          mountPoints: {
+            orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+            select: {
+              id: true,
+              label: true,
+              offsetFromProjectHeightMm: true,
+              sortOrder: true,
+            },
+          },
         },
       },
     },

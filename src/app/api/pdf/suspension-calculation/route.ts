@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 
 import { NextResponse } from "next/server";
 
-import { calculateSuspensionLengths, getMinimumProjectHeight } from "@/lib/calculation";
+import { calculateSuspensionLengths, getMinimumProjectHeight, getMountPointCount } from "@/lib/calculation";
 import { createSuspensionPdf } from "@/lib/pdf/create-suspension-pdf";
 import { suspensionPdfRequestSchema } from "@/lib/pdf/pdf-validation";
 import { prisma } from "@/lib/prisma";
@@ -38,7 +38,21 @@ export async function POST(request: Request) {
       collection: { select: { name: true } },
       elements: {
         orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
-        select: { id: true, label: true, offsetFromProjectHeightMm: true },
+        select: {
+          id: true,
+          name: true,
+          label: true,
+          sortOrder: true,
+          mountPoints: {
+            orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+            select: {
+              id: true,
+              label: true,
+              offsetFromProjectHeightMm: true,
+              sortOrder: true,
+            },
+          },
+        },
       },
     },
   });
@@ -46,8 +60,8 @@ export async function POST(request: Request) {
   if (!composition) {
     return NextResponse.json({ error: "Композиция не найдена или недоступна." }, { status: 404 });
   }
-  if (composition.elements.length === 0) {
-    return NextResponse.json({ error: "В композиции нет элементов для расчёта." }, { status: 422 });
+  if (getMountPointCount(composition.elements) === 0) {
+    return NextResponse.json({ error: "В композиции нет точек крепления для расчёта." }, { status: 422 });
   }
 
   const minimumHeight = getMinimumProjectHeight(composition.elements);
@@ -60,10 +74,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const results = calculateSuspensionLengths(
-    parsed.data.projectHeightMm,
-    composition.elements,
-  );
+  const results = calculateSuspensionLengths(parsed.data.projectHeightMm, composition.elements);
 
   try {
     const pdfBytes = await createSuspensionPdf({
