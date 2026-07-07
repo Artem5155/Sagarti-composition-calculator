@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { compositionSchema, toActionState, type ActionState } from "@/lib/admin-validation";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function parseComposition(formData: FormData) {
@@ -55,6 +56,7 @@ export async function createCompositionAction(
   _previousState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireAdmin();
   const parsed = parseComposition(formData);
   if (!parsed.success) return parsed.state;
 
@@ -88,6 +90,7 @@ export async function updateCompositionAction(
   _previousState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireAdmin();
   const parsed = parseComposition(formData);
   if (!parsed.success) return parsed.state;
 

@@ -1,12 +1,14 @@
 import Link from "next/link";
 
+import { LogoutButton } from "@/components/admin/logout-button";
+
 const links = [
   { href: "/admin", label: "Обзор" },
   { href: "/admin/collections", label: "Коллекции" },
   { href: "/admin/compositions", label: "Композиции" },
 ];
 
-export function AdminNav() {
+export function AdminNav({ adminEmail }: { adminEmail: string }) {
   return (
     <header className="border-b border-slate-800 bg-slate-950 text-white">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
@@ -20,12 +22,15 @@ export function AdminNav() {
               <span className="block text-xs text-slate-400">Локальная MVP-панель</span>
             </span>
           </Link>
-          <Link
-            href="/"
-            className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:border-slate-500 hover:text-white lg:hidden"
-          >
-            На сайт
-          </Link>
+          <div className="flex items-center gap-2 lg:hidden">
+            <Link
+              href="/"
+              className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:border-slate-500 hover:text-white"
+            >
+              На сайт
+            </Link>
+            <LogoutButton />
+          </div>
         </div>
 
         <nav className="flex max-w-full gap-1 overflow-x-auto pb-1 lg:pb-0" aria-label="Админка">
@@ -44,6 +49,12 @@ export function AdminNav() {
           >
             Открыть сайт ↗
           </Link>
+          <span className="hidden max-w-48 truncate px-2 py-2 text-xs text-slate-500 xl:block" title={adminEmail}>
+            {adminEmail}
+          </span>
+          <span className="hidden lg:block">
+            <LogoutButton />
+          </span>
         </nav>
       </div>
     </header>

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { collectionSchema, toActionState, type ActionState } from "@/lib/admin-validation";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function parseCollection(formData: FormData) {
@@ -29,6 +30,7 @@ export async function createCollectionAction(
   _previousState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireAdmin();
   const parsed = parseCollection(formData);
   if (!parsed.success) return toActionState(parsed.error);
 
@@ -49,6 +51,7 @@ export async function updateCollectionAction(
   _previousState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
+  await requireAdmin();
   const parsed = parseCollection(formData);
   if (!parsed.success) return toActionState(parsed.error);
 

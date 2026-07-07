@@ -22,6 +22,7 @@ async function findComposition(collectionSlug: string, compositionSlug: string) 
       },
     },
     select: {
+      id: true,
       name: true,
       description: true,
       imageUrl: true,
@@ -87,7 +88,7 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
       </section>
 
       <section className="mt-12 pb-6 sm:mt-20 sm:pb-8">
-        <SuspensionCalculator elements={composition.elements} />
+        <SuspensionCalculator compositionId={composition.id} elements={composition.elements} />
       </section>
     </main>
   );

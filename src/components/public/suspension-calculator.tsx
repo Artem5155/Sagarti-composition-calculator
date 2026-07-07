@@ -10,14 +10,17 @@ import {
 } from "@/lib/calculation";
 
 type SuspensionCalculatorProps = {
+  compositionId: string;
   elements: SuspensionElement[];
 };
 
-export function SuspensionCalculator({ elements }: SuspensionCalculatorProps) {
+export function SuspensionCalculator({ compositionId, elements }: SuspensionCalculatorProps) {
   const minimumHeight = useMemo(() => getMinimumProjectHeight(elements), [elements]);
   const [height, setHeight] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<SuspensionResult[] | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfIsLoading, setPdfIsLoading] = useState(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +49,48 @@ export function SuspensionCalculator({ elements }: SuspensionCalculatorProps) {
     }
 
     setError(null);
+    setPdfError(null);
     setResults(calculateSuspensionLengths(projectHeightMm, elements));
+  }
+
+  async function downloadPdf() {
+    setPdfIsLoading(true);
+    setPdfError(null);
+
+    try {
+      const response = await fetch("/api/pdf/suspension-calculation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          compositionId,
+          projectHeightMm: Number(height),
+        }),
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(payload?.error || "Не удалось сформировать PDF.");
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("Content-Disposition") || "";
+      const filename =
+        disposition.match(/filename="?([^";]+)"?/i)?.[1] || "sagarti-raschet-podvesov.pdf";
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+    } catch (downloadError) {
+      setPdfError(
+        downloadError instanceof Error ? downloadError.message : "Не удалось скачать PDF.",
+      );
+    } finally {
+      setPdfIsLoading(false);
+    }
   }
 
   if (elements.length === 0) {
@@ -90,6 +134,7 @@ export function SuspensionCalculator({ elements }: SuspensionCalculatorProps) {
                 onChange={(event) => {
                   setHeight(event.target.value);
                   if (error) setError(null);
+                  if (pdfError) setPdfError(null);
                   if (results) setResults(null);
                 }}
                 placeholder="Например, 2500"
@@ -181,6 +226,23 @@ export function SuspensionCalculator({ elements }: SuspensionCalculatorProps) {
                   ))}
                 </tbody>
                 </table>
+              </div>
+
+              <div className="mt-5 border-t border-slate-200 pt-5">
+                <button
+                  type="button"
+                  onClick={downloadPdf}
+                  disabled={pdfIsLoading}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                >
+                  <span aria-hidden="true">↓</span>
+                  {pdfIsLoading ? "Формируем PDF…" : "Скачать PDF"}
+                </button>
+                {pdfError ? (
+                  <p role="alert" className="mt-3 text-sm leading-5 text-red-700">
+                    {pdfError}
+                  </p>
+                ) : null}
               </div>
             </>
           ) : (
