@@ -6,70 +6,60 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [collectionCount, compositionCount, elementCount] = await prisma.$transaction([
-    prisma.collection.count(),
-    prisma.composition.count(),
-    prisma.compositionElement.count(),
-  ]);
-
-  const cards = [
-    {
-      href: "/admin/collections",
-      title: "Коллекции",
-      count: collectionCount,
-      description: "Создание и редактирование разделов каталога.",
+  const collections = await prisma.collection.findMany({
+    orderBy: [{ name: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      isActive: true,
+      description: true,
+      _count: { select: { compositions: true } },
     },
-    {
-      href: "/admin/compositions",
-      title: "Композиции",
-      count: compositionCount,
-      description: "Параметры композиций и элементы для расчёта.",
-    },
-  ];
+  });
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
       <AdminPageHeader
-        title="Панель управления"
-        description="Управляйте данными публичного каталога. Изменения становятся видны после сохранения."
+        title="Коллекции"
+        description="Выберите коллекцию, чтобы управлять её композициями и точками крепления."
+        action={{ href: "/admin/collections/new", label: "+ Добавить коллекцию" }}
       />
 
-      <section className="mt-8 grid gap-5 md:grid-cols-2">
-        {cards.map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold text-slate-950">{card.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{card.description}</p>
-              </div>
-              <span className="rounded-xl bg-emerald-100 px-3 py-2 text-xl font-bold text-emerald-900">
-                {card.count}
-              </span>
-            </div>
-            <span className="mt-6 inline-flex text-sm font-semibold text-emerald-800">
-              Открыть <span className="ml-2 transition-transform group-hover:translate-x-1">→</span>
-            </span>
-          </Link>
-        ))}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Всего элементов</p>
-        <p className="mt-2 text-3xl font-semibold text-slate-950">{elementCount}</p>
-      </section>
-
-      <section className="mt-8 grid gap-3 sm:grid-cols-2">
-        <Link href="/admin/collections/new" className="admin-secondary-button">
-          + Новая коллекция
-        </Link>
-        <Link href="/admin/compositions/new" className="admin-secondary-button">
-          + Новая композиция
-        </Link>
-      </section>
+      {collections.length > 0 ? (
+        <section className="admin-surface mt-8 overflow-hidden">
+          <div className="hidden grid-cols-[1fr_0.8fr_auto_auto] gap-4 border-b border-neutral-200 bg-[#fbfaf7] px-6 py-4 text-xs font-medium uppercase tracking-wider text-neutral-500 md:grid">
+            <span>Название</span>
+            <span>Slug</span>
+            <span>Композиции</span>
+            <span className="w-28" />
+          </div>
+          <div className="divide-y divide-neutral-200">
+            {collections.map((collection) => (
+              <article key={collection.id} className="grid gap-4 px-5 py-5 transition hover:bg-neutral-50 md:grid-cols-[1fr_0.8fr_auto_auto] md:items-center md:px-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="break-words font-medium text-neutral-950">{collection.name}</h2>
+                    {!collection.isActive ? <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">Неактивна</span> : null}
+                  </div>
+                  {collection.description ? <p className="mt-1 line-clamp-1 text-sm text-neutral-500 md:hidden">{collection.description}</p> : null}
+                  <p className="mt-1 break-all text-xs text-neutral-500 md:hidden">{collection.slug}</p>
+                </div>
+                <span className="hidden break-all text-sm text-neutral-600 md:block">{collection.slug}</span>
+                <span className="text-sm text-neutral-500">{collection._count.compositions} комп.</span>
+                <Link href={`/admin/collections/${collection.id}`} className="admin-secondary-button w-full md:w-28">
+                  Открыть
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="empty-panel mt-8">
+          <p className="font-medium text-neutral-950">Коллекций пока нет</p>
+          <Link href="/admin/collections/new" className="primary-pill mt-5">Добавить коллекцию</Link>
+        </section>
+      )}
     </main>
   );
 }

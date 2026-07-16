@@ -11,7 +11,7 @@ export function LoginForm() {
   return (
     <form action={action} className="mt-7 space-y-5">
       {state.message ? (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {state.message}
         </p>
       ) : null}
@@ -42,7 +42,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-wait disabled:opacity-60"
+        className="w-full rounded-full bg-black px-5 py-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-wait disabled:opacity-60"
       >
         {pending ? "Входим…" : "Войти"}
       </button>
@@ -60,7 +60,7 @@ type AuthFieldProps = {
 function AuthField({ label, name, error, children }: AuthFieldProps) {
   return (
     <div>
-      <label htmlFor={name} className="block text-sm font-semibold text-slate-800">
+      <label htmlFor={name} className="admin-label">
         {label}
       </label>
       <div className="mt-2">{children}</div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 
-import { createCompositionAction, updateCompositionAction } from "@/actions/compositions";
+import { createCompositionAction, createCompositionInCollectionAction, updateCompositionAction } from "@/actions/compositions";
 import { ElementsEditor, type EditableElement } from "@/components/admin/elements-editor";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { initialActionState } from "@/lib/admin-validation";
@@ -11,6 +11,7 @@ import { slugify } from "@/lib/slug";
 
 type CompositionFormProps = {
   collections: { id: string; name: string }[];
+  fixedCollection?: { id: string; name: string };
   composition?: {
     id: string;
     collectionId: string;
@@ -33,10 +34,12 @@ type CompositionFormProps = {
   };
 };
 
-export function CompositionForm({ collections, composition }: CompositionFormProps) {
+export function CompositionForm({ collections, fixedCollection, composition }: CompositionFormProps) {
   const action = composition
     ? updateCompositionAction.bind(null, composition.id)
-    : createCompositionAction;
+    : fixedCollection
+      ? createCompositionInCollectionAction.bind(null, fixedCollection.id)
+      : createCompositionAction;
   const [state, formAction] = useActionState(action, initialActionState);
   const [name, setName] = useState(composition?.name || "");
   const [slug, setSlug] = useState(composition?.slug || "");
@@ -82,7 +85,7 @@ export function CompositionForm({ collections, composition }: CompositionFormPro
       <input type="hidden" name="elements" value={JSON.stringify(serializedElements)} />
 
       {state.message ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {state.message}
           {state.fieldErrors?.elements?.map((message) => (
             <span key={message} className="mt-1 block text-xs">
@@ -92,22 +95,30 @@ export function CompositionForm({ collections, composition }: CompositionFormPro
         </div>
       ) : null}
 
-      <div className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:grid-cols-2">
-        <FormField label="Коллекция" name="collectionId" error={state.fieldErrors?.collectionId}>
-          <select
-            id="collectionId"
-            name="collectionId"
-            required
-            defaultValue={composition?.collectionId || collections[0]?.id || ""}
-            className="admin-input"
-          >
-            {collections.map((collection) => (
-              <option key={collection.id} value={collection.id}>
-                {collection.name}
-              </option>
-            ))}
-          </select>
-        </FormField>
+      <div className="admin-surface grid gap-6 p-5 sm:p-8 lg:grid-cols-2">
+        {fixedCollection ? (
+          <div>
+            <input type="hidden" name="collectionId" value={fixedCollection.id} />
+            <p className="eyebrow">Коллекция</p>
+            <p className="mt-2 text-sm text-neutral-900">{fixedCollection.name}</p>
+          </div>
+        ) : (
+          <FormField label="Коллекция" name="collectionId" error={state.fieldErrors?.collectionId}>
+            <select
+              id="collectionId"
+              name="collectionId"
+              required
+              defaultValue={composition?.collectionId || collections[0]?.id || ""}
+              className="admin-input"
+            >
+              {collections.map((collection) => (
+                <option key={collection.id} value={collection.id}>
+                  {collection.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        )}
 
         <FormField label="Название" name="name" error={state.fieldErrors?.name}>
           <input
@@ -179,7 +190,7 @@ export function CompositionForm({ collections, composition }: CompositionFormPro
       <ElementsEditor elements={elements} onChange={setElements} />
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <Link href="/admin/compositions" className="admin-secondary-button">
+        <Link href={fixedCollection ? `/admin/collections/${fixedCollection.id}` : "/admin"} className="admin-secondary-button">
           Отмена
         </Link>
         <SubmitButton label={composition ? "Сохранить композицию" : "Создать композицию"} />
@@ -199,10 +210,10 @@ type FormFieldProps = {
 function FormField({ label, name, hint, error, children }: FormFieldProps) {
   return (
     <div>
-      <label htmlFor={name} className="block text-sm font-semibold text-slate-800">
+      <label htmlFor={name} className="admin-label">
         {label}
       </label>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-neutral-500">{hint}</p> : null}
       <div className="mt-2">{children}</div>
       {error?.map((message) => (
         <p key={message} className="mt-2 text-xs text-red-700">

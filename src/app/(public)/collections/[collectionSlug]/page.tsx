@@ -49,47 +49,53 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   if (!collection) notFound();
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-12rem)] max-w-7xl px-4 py-8 sm:px-8 sm:py-14 lg:px-10">
-      <Breadcrumbs items={[{ label: "Коллекции", href: "/" }, { label: collection.name }]} />
+    <main className="min-h-[calc(100vh-12rem)]">
+      <section className="mx-auto max-w-[116rem] px-4 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16 lg:px-10">
+        <Breadcrumbs items={[{ label: "Коллекции", href: "/" }, { label: collection.name }]} />
 
-      <section className="mt-8 max-w-3xl">
-        <p className="eyebrow">Шаг 2 · коллекция</p>
-        <h1 className="mt-3 break-words text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-6xl">
-          {collection.name}
-        </h1>
-        {collection.description ? (
-          <p className="mt-5 text-base leading-7 text-slate-600 sm:text-lg">
-            {collection.description}
-          </p>
-        ) : null}
+        <div className="mt-16 max-w-5xl sm:mt-24">
+          <p className="eyebrow">Шаг 2 · коллекция</p>
+          <h1 className="serif-display mt-5 break-words text-[clamp(3.8rem,9vw,9.5rem)] text-black">
+            {collection.name}
+          </h1>
+          {collection.description ? (
+            <p className="mt-8 max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
+              {collection.description}
+            </p>
+          ) : null}
+        </div>
       </section>
 
-      <section className="mt-12">
-        <div className="mb-7 flex items-end justify-between gap-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-            Композиции
-          </h2>
-          <span className="text-sm text-slate-500">{collection.compositions.length} доступно</span>
-        </div>
+      <section className="border-t border-neutral-200 bg-white">
+        <div className="mx-auto max-w-[116rem] px-4 py-16 sm:px-8 sm:py-24 lg:px-10">
+          <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="serif-display text-6xl text-black sm:text-8xl lg:text-[8.5rem]">
+              Композиции
+            </h2>
+            <span className="text-sm text-neutral-500">
+              {collection.compositions.length} доступно
+            </span>
+          </div>
 
-        {collection.compositions.length > 0 ? (
-          <div className="grid gap-6 xl:grid-cols-2">
-            {collection.compositions.map((composition) => (
-              <CompositionCard
-                key={composition.id}
-                collectionSlug={collection.slug}
-                composition={composition}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="empty-panel">
-            <p className="text-lg font-semibold text-slate-900">Активных композиций пока нет</p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Вернитесь позже или выберите другую коллекцию.
-            </p>
-          </div>
-        )}
+          {collection.compositions.length > 0 ? (
+            <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
+              {collection.compositions.map((composition) => (
+                <CompositionCard
+                  key={composition.id}
+                  collectionSlug={collection.slug}
+                  composition={composition}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="empty-panel">
+              <p className="text-lg font-semibold text-black">Активных композиций пока нет</p>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">
+                Вернитесь позже или выберите другую коллекцию.
+              </p>
+            </div>
+          )}
+        </div>
       </section>
     </main>
   );

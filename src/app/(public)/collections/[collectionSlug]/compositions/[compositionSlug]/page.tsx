@@ -65,39 +65,43 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
   if (!composition) notFound();
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-12rem)] max-w-7xl px-4 py-8 sm:px-8 sm:py-14 lg:px-10">
-      <Breadcrumbs
-        items={[
-          { label: "Коллекции", href: "/" },
-          { label: composition.collection.name, href: `/collections/${composition.collection.slug}` },
-          { label: composition.name },
-        ]}
-      />
+    <main className="min-h-[calc(100vh-12rem)]">
+      <section className="mx-auto max-w-[116rem] px-4 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16 lg:px-10">
+        <Breadcrumbs
+          items={[
+            { label: "Коллекции", href: "/" },
+            { label: composition.collection.name, href: `/collections/${composition.collection.slug}` },
+            { label: composition.name },
+          ]}
+        />
 
-      <section className="mt-8 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-        <div>
-          <p className="eyebrow">Шаг 3 · композиция</p>
-          <h1 className="mt-3 break-words text-3xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-6xl">
-            {composition.name}
-          </h1>
-          {composition.description ? (
-            <p className="mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-              {composition.description}
-            </p>
-          ) : null}
-          <div className="mt-7 inline-flex max-w-full items-center gap-3 rounded-full border border-emerald-900/10 bg-white/70 px-4 py-2 text-sm text-slate-600">
-            <span className="size-2 rounded-full bg-emerald-600" />
-            {composition.elements.length} элементов в расчёте
+        <div className="mt-14 grid items-center gap-10 lg:mt-20 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
+          <div>
+            <p className="eyebrow">Шаг 3 · композиция</p>
+            <h1 className="serif-display mt-5 break-words text-[clamp(3.8rem,8vw,8.5rem)] text-black">
+              {composition.name}
+            </h1>
+            {composition.description ? (
+              <p className="mt-8 max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
+                {composition.description}
+              </p>
+            ) : null}
+            <div className="mt-8 inline-flex max-w-full items-center gap-3 rounded-full bg-white px-4 py-2 text-sm text-neutral-700 ring-1 ring-black/8">
+              <span className="size-2 rounded-full bg-black" />
+              {composition.elements.length} элементов в расчёте
+            </div>
           </div>
-        </div>
 
-        <div className="group surface-card">
-          <CatalogImage imageUrl={composition.imageUrl} alt={composition.name} />
+          <div className="group">
+            <CatalogImage imageUrl={composition.imageUrl} alt={composition.name} />
+          </div>
         </div>
       </section>
 
-      <section className="mt-12 pb-6 sm:mt-20 sm:pb-8">
-        <SuspensionCalculator compositionId={composition.id} elements={composition.elements} />
+      <section className="border-t border-neutral-200 bg-white px-4 py-14 sm:px-8 sm:py-24 lg:px-10">
+        <div className="mx-auto max-w-[116rem]">
+          <SuspensionCalculator compositionId={composition.id} elements={composition.elements} />
+        </div>
       </section>
     </main>
   );

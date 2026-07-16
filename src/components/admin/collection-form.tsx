@@ -40,12 +40,12 @@ export function CollectionForm({ collection }: CollectionFormProps) {
   return (
     <form action={formAction} className="mt-8 space-y-6">
       {state.message ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {state.message}
         </div>
       ) : null}
 
-      <div className="grid gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:grid-cols-2">
+      <div className="admin-surface grid gap-6 p-5 sm:p-8 lg:grid-cols-2">
         <AdminField label="Название" name="name" error={state.fieldErrors?.name}>
           <input
             id="name"
@@ -136,10 +136,10 @@ type AdminFieldProps = {
 function AdminField({ label, name, hint, error, children }: AdminFieldProps) {
   return (
     <div>
-      <label htmlFor={name} className="block text-sm font-semibold text-slate-800">
+      <label htmlFor={name} className="admin-label">
         {label}
       </label>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-neutral-500">{hint}</p> : null}
       <div className="mt-2">{children}</div>
       {error?.map((message) => (
         <p key={message} className="mt-2 text-xs text-red-700">

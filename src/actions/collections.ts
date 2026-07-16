@@ -26,6 +26,13 @@ function databaseError(error: unknown): ActionState {
   return { message: "Не удалось сохранить коллекцию. Попробуйте ещё раз." };
 }
 
+function revalidateCollectionPaths(slug: string) {
+  revalidatePath("/");
+  revalidatePath(`/collections/${slug}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/collections");
+}
+
 export async function createCollectionAction(
   _previousState: ActionState,
   formData: FormData,
@@ -35,15 +42,12 @@ export async function createCollectionAction(
   if (!parsed.success) return toActionState(parsed.error);
 
   try {
-    await prisma.collection.create({ data: parsed.data });
+    const collection = await prisma.collection.create({ data: parsed.data });
+    revalidateCollectionPaths(collection.slug);
+    redirect(`/admin/collections/${collection.id}`);
   } catch (error) {
     return databaseError(error);
   }
-
-  revalidatePath("/");
-  revalidatePath("/admin");
-  revalidatePath("/admin/collections");
-  redirect("/admin/collections");
 }
 
 export async function updateCollectionAction(
@@ -67,11 +71,31 @@ export async function updateCollectionAction(
     return databaseError(error);
   }
 
-  revalidatePath("/");
-  revalidatePath(`/collections/${existing.slug}`);
-  revalidatePath(`/collections/${parsed.data.slug}`);
-  revalidatePath("/admin");
-  revalidatePath("/admin/collections");
+  revalidateCollectionPaths(existing.slug);
+  revalidateCollectionPaths(parsed.data.slug);
+  revalidatePath(`/admin/collections/${id}`);
+  redirect(`/admin/collections/${id}`);
+}
+
+export async function deleteCollectionAction(id: string) {
+  await requireAdmin();
+
+  const collection = await prisma.collection.findUnique({
+    where: { id },
+    select: {
+      slug: true,
+      compositions: { select: { slug: true } },
+    },
+  });
+  if (!collection) redirect("/admin");
+
+  await prisma.collection.delete({ where: { id } });
+
+  revalidateCollectionPaths(collection.slug);
+  for (const composition of collection.compositions) {
+    revalidatePath(`/collections/${collection.slug}/compositions/${composition.slug}`);
+  }
+  revalidatePath(`/admin/collections/${id}`);
   revalidatePath("/admin/compositions");
-  redirect("/admin/collections");
+  redirect("/admin");
 }

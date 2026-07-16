@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { RegisterForm } from "@/components/admin/register-form";
@@ -9,39 +10,33 @@ export default async function AdminRegisterPage() {
   const registrationIsOpen = (await prisma.admin.count()) === 0;
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <section className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-9">
-        <Link href="/" className="inline-flex items-center gap-3 text-emerald-900">
-          <span className="grid size-10 place-items-center rounded-xl bg-emerald-700 font-bold text-white">S</span>
-          <span className="font-semibold">Sagarti Admin</span>
+    <main className="grid min-h-screen place-items-center px-4 py-10 sm:py-16">
+      <section className="admin-surface w-full max-w-md p-6 sm:p-9">
+        <Link href="/" className="inline-flex items-center gap-3">
+          <Image src="/brand/logo.png" alt="Sagarti" width={40} height={40} className="size-10 rounded-full object-cover" priority />
+          <span>
+            <span className="block font-semibold tracking-tight">Sagarti</span>
+            <span className="block text-xs text-neutral-500">Администрирование</span>
+          </span>
         </Link>
 
         {registrationIsOpen ? (
           <>
-            <p className="mt-8 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
-              Первый запуск
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-              Создание администратора
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">
+            <p className="eyebrow mt-10">Первый запуск</p>
+            <h1 className="serif-display mt-3 text-5xl text-neutral-950 sm:text-6xl">Создание администратора</h1>
+            <p className="mt-4 text-sm leading-6 text-neutral-600">
               Эта форма доступна только до создания первого администратора.
             </p>
             <RegisterForm />
           </>
         ) : (
-          <div className="mt-8">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Регистрация</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-              Регистрация закрыта
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">
+          <div className="mt-10">
+            <p className="eyebrow">Регистрация</p>
+            <h1 className="serif-display mt-3 text-5xl text-neutral-950 sm:text-6xl">Регистрация закрыта</h1>
+            <p className="mt-4 text-sm leading-6 text-neutral-600">
               Администратор уже создан. Используйте существующий аккаунт для входа.
             </p>
-            <Link
-              href="/admin/login"
-              className="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-600"
-            >
+            <Link href="/admin/login" className="primary-pill mt-8 w-full">
               Перейти ко входу
             </Link>
           </div>
