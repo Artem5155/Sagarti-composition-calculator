@@ -64,7 +64,8 @@ export const compositionSchema = z
     name: z.string().trim().min(1, "Укажите название.").max(160, "Название слишком длинное."),
     slug: slugSchema,
     description: optionalTextSchema,
-    imageUrl: optionalImageUrlSchema,
+    previewImageUrl: optionalImageUrlSchema,
+    drawingImageUrl: optionalImageUrlSchema,
     elements: z.array(compositionElementSchema).max(200, "Слишком много элементов."),
   })
   .superRefine((value, context) => {

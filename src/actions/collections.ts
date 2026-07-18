@@ -96,7 +96,7 @@ export async function deleteCollectionAction(id: string) {
     select: {
       slug: true,
       imageUrl: true,
-      compositions: { select: { slug: true, imageUrl: true } },
+      compositions: { select: { slug: true, previewImageUrl: true, drawingImageUrl: true } },
     },
   });
   if (!collection) redirect("/admin");
@@ -104,7 +104,8 @@ export async function deleteCollectionAction(id: string) {
   try {
     await deleteImageFromYandexDisk(collection.imageUrl);
     for (const composition of collection.compositions) {
-      await deleteImageFromYandexDisk(composition.imageUrl);
+      await deleteImageFromYandexDisk(composition.previewImageUrl);
+      await deleteImageFromYandexDisk(composition.drawingImageUrl);
     }
   } catch (error) {
     console.error("Could not remove collection images from Yandex Disk", error);

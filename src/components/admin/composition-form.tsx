@@ -18,18 +18,14 @@ type CompositionFormProps = {
     name: string;
     slug: string;
     description: string | null;
-    imageUrl: string | null;
+    previewImageUrl: string | null;
+    drawingImageUrl: string | null;
     elements: {
       id: string;
       name: string;
       label: string;
       sortOrder: number;
-      mountPoints: {
-        id: string;
-        label: string;
-        offsetFromProjectHeightMm: number;
-        sortOrder: number;
-      }[];
+      mountPoints: { id: string; label: string; offsetFromProjectHeightMm: number; sortOrder: number }[];
     }[];
   };
 };
@@ -75,11 +71,6 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
     if (!slugEditedManually.current) setSlug(slugify(nextName));
   }
 
-  function regenerateSlug() {
-    setSlug(slugify(name));
-    slugEditedManually.current = false;
-  }
-
   return (
     <form action={formAction} className="mt-8 space-y-6">
       <input type="hidden" name="elements" value={JSON.stringify(serializedElements)} />
@@ -87,11 +78,7 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
       {state.message ? (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {state.message}
-          {state.fieldErrors?.elements?.map((message) => (
-            <span key={message} className="mt-1 block text-xs">
-              {message}
-            </span>
-          ))}
+          {state.fieldErrors?.elements?.map((message) => <span key={message} className="mt-1 block text-xs">{message}</span>)}
         </div>
       ) : null}
 
@@ -104,82 +91,45 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
           </div>
         ) : (
           <FormField label="Коллекция" name="collectionId" error={state.fieldErrors?.collectionId}>
-            <select
-              id="collectionId"
-              name="collectionId"
-              required
-              defaultValue={composition?.collectionId || collections[0]?.id || ""}
-              className="admin-input"
-            >
-              {collections.map((collection) => (
-                <option key={collection.id} value={collection.id}>
-                  {collection.name}
-                </option>
-              ))}
+            <select id="collectionId" name="collectionId" required defaultValue={composition?.collectionId || collections[0]?.id || ""} className="admin-input">
+              {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
             </select>
           </FormField>
         )}
 
         <FormField label="Название" name="name" error={state.fieldErrors?.name}>
-          <input
-            id="name"
-            name="name"
-            required
-            maxLength={160}
-            value={name}
-            onChange={(event) => updateName(event.target.value)}
-            className="admin-input"
-          />
+          <input id="name" name="name" required maxLength={160} value={name} onChange={(event) => updateName(event.target.value)} className="admin-input" />
         </FormField>
 
-        <FormField
-          label="Slug"
-          name="slug"
-          hint="Генерируется из названия и уникален внутри коллекции"
-          error={state.fieldErrors?.slug}
-        >
+        <FormField label="Slug" name="slug" hint="Генерируется из названия и уникален внутри коллекции" error={state.fieldErrors?.slug}>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id="slug"
-              name="slug"
-              required
-              maxLength={120}
-              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              value={slug}
-              onChange={(event) => {
-                slugEditedManually.current = true;
-                setSlug(event.target.value);
-              }}
-              className="admin-input min-w-0 flex-1"
-            />
-            <button type="button" onClick={regenerateSlug} className="admin-secondary-button shrink-0">
-              Сгенерировать
-            </button>
+            <input id="slug" name="slug" required maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={(event) => { slugEditedManually.current = true; setSlug(event.target.value); }} className="admin-input min-w-0 flex-1" />
+            <button type="button" onClick={() => { setSlug(slugify(name)); slugEditedManually.current = false; }} className="admin-secondary-button shrink-0">Сгенерировать</button>
           </div>
         </FormField>
 
-        <FormField label="Изображение" name="image" hint="JPG, PNG, WebP или AVIF, до 10 МБ.">
-          <input type="hidden" name="imageUrl" value={composition?.imageUrl || ""} />
-          <input
-            id="image"
-            name="image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
-            className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800"
-          />
-          {composition?.imageUrl ? <p className="mt-2 text-xs text-neutral-500">Новое изображение заменит текущее.</p> : null}
-        </FormField>
+        <CompositionImageField
+          label="Фото для карточки"
+          hint="Показывается на странице коллекции. JPG, PNG, WebP или AVIF, до 10 МБ."
+          urlName="previewImageUrl"
+          fileName="previewImage"
+          removeName="removePreviewImage"
+          currentUrl={composition?.previewImageUrl || null}
+          error={state.fieldErrors?.previewImageUrl}
+        />
+        <CompositionImageField
+          label="Чертёж композиции"
+          hint="Показывается на странице композиции и будет использоваться в PDF. JPG, PNG, WebP или AVIF, до 10 МБ."
+          urlName="drawingImageUrl"
+          fileName="drawingImage"
+          removeName="removeDrawingImage"
+          currentUrl={composition?.drawingImageUrl || null}
+          error={state.fieldErrors?.drawingImageUrl}
+        />
 
         <div className="lg:col-span-2">
           <FormField label="Описание" name="description" error={state.fieldErrors?.description}>
-            <textarea
-              id="description"
-              name="description"
-              rows={5}
-              maxLength={2000}
-              defaultValue={composition?.description || ""}
-              className="admin-input resize-y"
-            />
+            <textarea id="description" name="description" rows={5} maxLength={2000} defaultValue={composition?.description || ""} className="admin-input resize-y" />
           </FormField>
         </div>
       </div>
@@ -187,36 +137,56 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
       <ElementsEditor elements={elements} onChange={setElements} />
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <Link href={fixedCollection ? `/admin/collections/${fixedCollection.id}` : "/admin"} className="admin-secondary-button">
-          Отмена
-        </Link>
+        <Link href={fixedCollection ? `/admin/collections/${fixedCollection.id}` : "/admin"} className="admin-secondary-button">Отмена</Link>
         <SubmitButton label={composition ? "Сохранить композицию" : "Создать композицию"} />
       </div>
     </form>
   );
 }
 
-type FormFieldProps = {
+type CompositionImageFieldProps = {
   label: string;
-  name: string;
-  hint?: string;
+  hint: string;
+  urlName: "previewImageUrl" | "drawingImageUrl";
+  fileName: "previewImage" | "drawingImage";
+  removeName: "removePreviewImage" | "removeDrawingImage";
+  currentUrl: string | null;
   error?: string[];
-  children: React.ReactNode;
 };
+
+function CompositionImageField({ label, hint, urlName, fileName, removeName, currentUrl, error }: CompositionImageFieldProps) {
+  return (
+    <FormField label={label} name={fileName} hint={hint} error={error}>
+      <div className="space-y-3">
+        <input id={urlName} name={urlName} type="url" defaultValue={currentUrl || ""} placeholder="https://example.com/image.jpg" className="admin-input" />
+        <p className="text-xs text-neutral-500">Или загрузите файл — он заменит указанную ссылку.</p>
+        <input id={fileName} name={fileName} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800" />
+        {currentUrl ? (
+          <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#e9e5dc]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={currentUrl} alt={`Текущее изображение: ${label}`} className="max-h-64 w-full object-contain" />
+          </div>
+        ) : null}
+        {currentUrl ? (
+          <label className="flex items-center gap-2 text-xs text-neutral-600">
+            <input type="checkbox" name={removeName} value="true" className="size-4 rounded border-neutral-300" />
+            Удалить текущее изображение
+          </label>
+        ) : null}
+      </div>
+    </FormField>
+  );
+}
+
+type FormFieldProps = { label: string; name: string; hint?: string; error?: string[]; children: React.ReactNode };
 
 function FormField({ label, name, hint, error, children }: FormFieldProps) {
   return (
     <div>
-      <label htmlFor={name} className="admin-label">
-        {label}
-      </label>
+      <label htmlFor={name} className="admin-label">{label}</label>
       {hint ? <p className="mt-1 text-xs text-neutral-500">{hint}</p> : null}
       <div className="mt-2">{children}</div>
-      {error?.map((message) => (
-        <p key={message} className="mt-2 text-xs text-red-700">
-          {message}
-        </p>
-      ))}
+      {error?.map((message) => <p key={message} className="mt-2 text-xs text-red-700">{message}</p>)}
     </div>
   );
 }

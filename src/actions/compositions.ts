@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { compositionSchema, toActionState, type ActionState } from "@/lib/admin-validation";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { deleteImageFromYandexDisk, uploadImageToYandexDisk, YandexDiskError } from "@/lib/yandex-disk";
+import { deleteImageFromYandexDisk, uploadImageToYandexDisk, type YandexImageKind, YandexDiskError } from "@/lib/yandex-disk";
 
 function parseComposition(formData: FormData, collectionId?: string) {
   let elements: unknown = [];
@@ -23,12 +23,18 @@ function parseComposition(formData: FormData, collectionId?: string) {
     name: formData.get("name"),
     slug: formData.get("slug"),
     description: formData.get("description"),
-    imageUrl: formData.get("imageUrl"),
+    previewImageUrl: formData.get("previewImageUrl"),
+    drawingImageUrl: formData.get("drawingImageUrl"),
     elements,
   });
 
   if (!parsed.success) return { success: false as const, state: toActionState(parsed.error) };
-  return { success: true as const, data: parsed.data };
+  return {
+    success: true as const,
+    data: parsed.data,
+    removePreviewImage: formData.get("removePreviewImage") === "true",
+    removeDrawingImage: formData.get("removeDrawingImage") === "true",
+  };
 }
 
 function databaseError(error: unknown): ActionState {
@@ -58,10 +64,22 @@ function toElementCreateInput(element: ReturnType<typeof compositionSchema.parse
   };
 }
 
-async function resolveImageUrl(formData: FormData, imageUrl: string | null) {
-  const image = formData.get("image");
+async function resolveImageUrl(
+  formData: FormData,
+  fieldName: "previewImage" | "drawingImage",
+  imageUrl: string | null,
+  kind: YandexImageKind,
+  shouldRemove: boolean,
+) {
+  if (shouldRemove) return null;
+
+  const image = formData.get(fieldName);
   if (!(image instanceof File) || image.size === 0) return imageUrl;
-  return uploadImageToYandexDisk(image, "compositions");
+  return uploadImageToYandexDisk(image, kind);
+}
+
+async function deleteReplacedImage(previousUrl: string | null, nextUrl: string | null) {
+  if (previousUrl !== nextUrl) await deleteImageFromYandexDisk(previousUrl);
 }
 
 async function createComposition(formData: FormData, fixedCollectionId?: string): Promise<ActionState> {
@@ -75,14 +93,18 @@ async function createComposition(formData: FormData, fixedCollectionId?: string)
   if (!collection) return { message: "Выбранная коллекция не найдена." };
 
   try {
-    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
+    const [previewImageUrl, drawingImageUrl] = await Promise.all([
+      resolveImageUrl(formData, "previewImage", parsed.data.previewImageUrl, "compositionPreviews", parsed.removePreviewImage),
+      resolveImageUrl(formData, "drawingImage", parsed.data.drawingImageUrl, "compositionDrawings", parsed.removeDrawingImage),
+    ]);
     await prisma.composition.create({
       data: {
         collectionId: collection.id,
         name: parsed.data.name,
         slug: parsed.data.slug,
         description: parsed.data.description,
-        imageUrl,
+        previewImageUrl,
+        drawingImageUrl,
         elements: { create: parsed.data.elements.map(toElementCreateInput) },
       },
     });
@@ -96,35 +118,29 @@ async function createComposition(formData: FormData, fixedCollectionId?: string)
   redirect(`/admin/collections/${collection.id}`);
 }
 
-export async function createCompositionAction(
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+export async function createCompositionAction(_previousState: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   return createComposition(formData);
 }
 
-export async function createCompositionInCollectionAction(
-  collectionId: string,
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+export async function createCompositionInCollectionAction(collectionId: string, _previousState: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   return createComposition(formData, collectionId);
 }
 
-export async function updateCompositionAction(
-  id: string,
-  _previousState: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
+export async function updateCompositionAction(id: string, _previousState: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const parsed = parseComposition(formData);
   if (!parsed.success) return parsed.state;
 
   const existing = await prisma.composition.findUnique({
     where: { id },
-    select: { slug: true, collection: { select: { id: true, slug: true } } },
+    select: {
+      slug: true,
+      previewImageUrl: true,
+      drawingImageUrl: true,
+      collection: { select: { id: true, slug: true } },
+    },
   });
   if (!existing) return { message: "Композиция не найдена." };
 
@@ -135,7 +151,10 @@ export async function updateCompositionAction(
   if (!nextCollection) return { message: "Выбранная коллекция не найдена." };
 
   try {
-    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
+    const [previewImageUrl, drawingImageUrl] = await Promise.all([
+      resolveImageUrl(formData, "previewImage", parsed.data.previewImageUrl, "compositionPreviews", parsed.removePreviewImage),
+      resolveImageUrl(formData, "drawingImage", parsed.data.drawingImageUrl, "compositionDrawings", parsed.removeDrawingImage),
+    ]);
     await prisma.$transaction(async (transaction) => {
       await transaction.composition.update({
         where: { id },
@@ -144,17 +163,20 @@ export async function updateCompositionAction(
           name: parsed.data.name,
           slug: parsed.data.slug,
           description: parsed.data.description,
-          imageUrl,
+          previewImageUrl,
+          drawingImageUrl,
         },
       });
 
       await transaction.compositionElement.deleteMany({ where: { compositionId: id } });
       for (const element of parsed.data.elements) {
-        await transaction.compositionElement.create({
-          data: { compositionId: id, ...toElementCreateInput(element) },
-        });
+        await transaction.compositionElement.create({ data: { compositionId: id, ...toElementCreateInput(element) } });
       }
     });
+    await Promise.all([
+      deleteReplacedImage(existing.previewImageUrl, previewImageUrl),
+      deleteReplacedImage(existing.drawingImageUrl, drawingImageUrl),
+    ]);
   } catch (error) {
     if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
@@ -172,15 +194,23 @@ export async function deleteCompositionAction(id: string) {
 
   const composition = await prisma.composition.findUnique({
     where: { id },
-    select: { slug: true, imageUrl: true, collection: { select: { id: true, slug: true } } },
+    select: {
+      slug: true,
+      previewImageUrl: true,
+      drawingImageUrl: true,
+      collection: { select: { id: true, slug: true } },
+    },
   });
   if (!composition) redirect("/admin");
 
   try {
-    await deleteImageFromYandexDisk(composition.imageUrl);
+    await Promise.all([
+      deleteImageFromYandexDisk(composition.previewImageUrl),
+      deleteImageFromYandexDisk(composition.drawingImageUrl),
+    ]);
   } catch (error) {
-    console.error("Could not remove composition image from Yandex Disk", error);
-    throw new Error("Не удалось удалить изображение с Яндекс Диска. Композиция не была удалена.");
+    console.error("Could not remove composition images from Yandex Disk", error);
+    throw new Error("Не удалось удалить изображения с Яндекс Диска. Композиция не была удалена.");
   }
 
   await prisma.composition.delete({ where: { id } });

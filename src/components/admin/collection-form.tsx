@@ -100,6 +100,12 @@ export function CollectionForm({ collection }: CollectionFormProps) {
         <div className="lg:col-span-2">
           <AdminField label="Изображение" name="image" hint="JPG, PNG, WebP или AVIF, до 10 МБ.">
             <input type="hidden" name="imageUrl" value={collection?.imageUrl || ""} />
+            {collection?.imageUrl ? (
+              <div className="mb-3 overflow-hidden rounded-2xl border border-black/10 bg-[#e9e5dc]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={collection.imageUrl} alt="Текущая обложка коллекции" className="max-h-72 w-full object-contain" />
+              </div>
+            ) : null}
             <input
               id="image"
               name="image"

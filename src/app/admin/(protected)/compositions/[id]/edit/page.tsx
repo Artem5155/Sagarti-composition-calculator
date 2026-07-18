@@ -19,7 +19,8 @@ export default async function EditCompositionPage({ params }: EditCompositionPag
         name: true,
         slug: true,
         description: true,
-        imageUrl: true,
+        previewImageUrl: true,
+        drawingImageUrl: true,
         elements: {
           orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
           select: {

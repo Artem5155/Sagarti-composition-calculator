@@ -8,7 +8,7 @@ type CompositionCardProps = {
     name: string;
     slug: string;
     description: string | null;
-    imageUrl: string | null;
+    previewImageUrl: string | null;
     _count: { elements: number };
   };
 };
@@ -19,7 +19,7 @@ export function CompositionCard({ collectionSlug, composition }: CompositionCard
       href={`/collections/${collectionSlug}/compositions/${composition.slug}`}
       className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
     >
-      <CatalogImage imageUrl={composition.imageUrl} alt={composition.name} compact />
+      <CatalogImage imageUrl={composition.previewImageUrl} alt={composition.name} compact />
       <div className="mt-5 flex items-start justify-between gap-5">
         <div className="min-w-0">
           <p className="eyebrow">{composition._count.elements} элементов</p>

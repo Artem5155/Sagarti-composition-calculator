@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
-import { CatalogImage } from "@/components/public/catalog-image";
+import { DrawingViewer } from "@/components/public/drawing-viewer";
 import { SuspensionCalculator } from "@/components/public/suspension-calculator";
 import { prisma } from "@/lib/prisma";
 
@@ -25,7 +25,7 @@ async function findComposition(collectionSlug: string, compositionSlug: string) 
       id: true,
       name: true,
       description: true,
-      imageUrl: true,
+      drawingImageUrl: true,
       collection: { select: { name: true, slug: true } },
       elements: {
         orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
@@ -92,9 +92,16 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
             </div>
           </div>
 
-          <div className="group">
-            <CatalogImage imageUrl={composition.imageUrl} alt={composition.name} />
-          </div>
+          {composition.drawingImageUrl ? (
+            <DrawingViewer imageUrl={composition.drawingImageUrl} alt={`Чертёж композиции «${composition.name}»`} />
+          ) : (
+            <div className="grid aspect-[4/3] place-items-center rounded-[1.7rem] border border-dashed border-black/15 bg-[#e9e5dc] p-8 text-center">
+              <div>
+                <p className="font-medium text-neutral-900">Чертёж пока не загружен</p>
+                <p className="mt-2 text-sm leading-6 text-neutral-600">Он появится здесь после добавления администратором.</p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

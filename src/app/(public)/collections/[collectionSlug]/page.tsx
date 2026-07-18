@@ -39,7 +39,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           name: true,
           slug: true,
           description: true,
-          imageUrl: true,
+          previewImageUrl: true,
           _count: { select: { elements: true } },
         },
       },

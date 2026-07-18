@@ -27,7 +27,8 @@ model Composition {
   name         String
   slug         String
   description  String?
-  imageUrl     String?
+  previewImageUrl String?
+  drawingImageUrl String?
   isActive     Boolean              @default(true)
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt

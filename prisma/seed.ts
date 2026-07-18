@@ -63,6 +63,8 @@ async function main() {
     },
     create: {
       collectionId: collection.id,
+      previewImageUrl: null,
+      drawingImageUrl: null,
       name: "Стая скатов",
       slug: "staya-skatov",
       description: "Тестовая композиция с несколькими декоративными скатами и точками крепления.",

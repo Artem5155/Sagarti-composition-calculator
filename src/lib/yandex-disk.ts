@@ -10,7 +10,7 @@ const imageExtensions: Record<string, string> = {
   "image/avif": "avif",
 };
 
-export type YandexImageKind = "collections" | "compositions";
+export type YandexImageKind = "collections" | "compositionPreviews" | "compositionDrawings";
 
 export class YandexDiskError extends Error {}
 
@@ -60,6 +60,12 @@ async function ensureDirectory(path: string, token: string) {
   throw new YandexDiskError("Не удалось подготовить папку на Яндекс Диске.");
 }
 
+function imageDirectory(kind: YandexImageKind, folder: string) {
+  if (kind === "collections") return `${folder}/collections`;
+  if (kind === "compositionPreviews") return `${folder}/compositions/previews`;
+  return `${folder}/compositions/drawings`;
+}
+
 function imagePath(file: File, kind: YandexImageKind, folder: string) {
   const extension = imageExtensions[file.type];
   if (!extension) {
@@ -69,15 +75,17 @@ function imagePath(file: File, kind: YandexImageKind, folder: string) {
   if (file.size === 0) throw new YandexDiskError("Выберите файл изображения.");
   if (file.size > MAX_IMAGE_SIZE_BYTES) throw new YandexDiskError("Размер изображения не должен превышать 10 МБ.");
 
-  return `${folder}/${kind}/${randomUUID()}.${extension}`;
+  return `${imageDirectory(kind, folder)}/${randomUUID()}.${extension}`;
 }
 
 export async function uploadImageToYandexDisk(file: File, kind: YandexImageKind) {
   const { token, folder } = getConfig();
   const path = imagePath(file, kind, folder);
+  const directory = imageDirectory(kind, folder);
 
   await ensureDirectory(folder, token);
-  await ensureDirectory(`${folder}/${kind}`, token);
+  if (kind !== "collections") await ensureDirectory(`${folder}/compositions`, token);
+  await ensureDirectory(directory, token);
 
   const uploadResponse = await yandexRequest(
     `${YANDEX_API_URL}/resources/upload?path=${encodeURIComponent(path)}&overwrite=true`,

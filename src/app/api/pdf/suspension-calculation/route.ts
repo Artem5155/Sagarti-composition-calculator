@@ -3,8 +3,12 @@ import { Buffer } from "node:buffer";
 import { NextResponse } from "next/server";
 
 import { calculateSuspensionLengths, getMinimumProjectHeight, getMountPointCount } from "@/lib/calculation";
-import { createSuspensionPdf } from "@/lib/pdf/create-suspension-pdf";
+import {
+  generateA4SuspensionReportPdf,
+  generateMobileSuspensionReportPdf,
+} from "@/lib/pdf/create-suspension-pdf";
 import { suspensionPdfRequestSchema } from "@/lib/pdf/pdf-validation";
+import { loadCompositionDrawingForPdf } from "@/lib/pdf/load-composition-drawing";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -35,6 +39,7 @@ export async function POST(request: Request) {
     select: {
       name: true,
       slug: true,
+      drawingImageUrl: true,
       collection: { select: { name: true } },
       elements: {
         orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
@@ -77,14 +82,20 @@ export async function POST(request: Request) {
   const results = calculateSuspensionLengths(parsed.data.projectHeightMm, composition.elements);
 
   try {
-    const pdfBytes = await createSuspensionPdf({
+    const drawing = await loadCompositionDrawingForPdf(composition.drawingImageUrl);
+    const reportInput = {
       collectionName: composition.collection.name,
       compositionName: composition.name,
       projectHeightMm: parsed.data.projectHeightMm,
       calculatedAt: new Date(),
       elements: results,
-    });
-    const filename = `sagarti-raschet-podvesov-${composition.slug}.pdf`;
+      drawing,
+    };
+    const pdfBytes =
+      parsed.data.reportFormat === "mobile"
+        ? await generateMobileSuspensionReportPdf(reportInput)
+        : await generateA4SuspensionReportPdf(reportInput);
+    const filename = `sagarti-raschet-podvesov-${composition.slug}-${parsed.data.reportFormat}.pdf`;
     const responseBody = Buffer.from(pdfBytes);
 
     return new Response(responseBody, {

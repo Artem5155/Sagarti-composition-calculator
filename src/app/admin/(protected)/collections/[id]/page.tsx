@@ -28,6 +28,8 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
           name: true,
           slug: true,
           description: true,
+          previewImageUrl: true,
+          drawingImageUrl: true,
           isActive: true,
           _count: { select: { elements: true } },
         },
@@ -76,7 +78,11 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
           <div className="admin-surface mt-7 overflow-hidden">
             <div className="divide-y divide-neutral-200">
               {collection.compositions.map((composition) => (
-                <article key={composition.id} className="grid gap-4 px-5 py-5 transition hover:bg-neutral-50 md:grid-cols-[1fr_auto] md:items-center md:px-6">
+                <article key={composition.id} className="grid gap-4 px-5 py-5 transition hover:bg-neutral-50 md:grid-cols-[auto_1fr_auto] md:items-center md:px-6">
+                  <div className="flex gap-2">
+                    <ImageThumbnail imageUrl={composition.previewImageUrl} label="Фото для карточки" />
+                    <ImageThumbnail imageUrl={composition.drawingImageUrl} label="Чертёж композиции" />
+                  </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-medium text-neutral-950">{composition.name}</h3>
@@ -101,5 +107,18 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
         )}
       </section>
     </main>
+  );
+}
+
+function ImageThumbnail({ imageUrl, label }: { imageUrl: string | null; label: string }) {
+  return (
+    <div className="size-14 overflow-hidden rounded-xl bg-[#e9e5dc]" title={imageUrl ? label : `${label}: не загружен`}>
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={imageUrl} alt={label} className="size-full object-contain p-1" />
+      ) : (
+        <span className="grid size-full place-items-center text-[10px] text-neutral-500">Нет</span>
+      )}
+    </div>
   );
 }

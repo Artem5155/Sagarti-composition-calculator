@@ -15,6 +15,8 @@ type SuspensionCalculatorProps = {
   elements: SuspensionElement[];
 };
 
+type ReportFormat = "a4" | "mobile";
+
 export function SuspensionCalculator({ compositionId, elements }: SuspensionCalculatorProps) {
   const minimumHeight = useMemo(() => getMinimumProjectHeight(elements), [elements]);
   const mountPointCount = useMemo(() => getMountPointCount(elements), [elements]);
@@ -23,6 +25,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
   const [results, setResults] = useState<SuspensionElementResult[] | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfIsLoading, setPdfIsLoading] = useState(false);
+  const [reportFormat, setReportFormat] = useState<ReportFormat>("a4");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,6 +69,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
         body: JSON.stringify({
           compositionId,
           projectHeightMm: Number(height),
+          reportFormat,
         }),
       });
 
@@ -236,11 +240,28 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
               </div>
 
               <div className="mt-8 border-t border-neutral-200 pt-6">
+                <p className="eyebrow">Скачать отчёт</p>
+                <fieldset className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Формат PDF-отчёта">
+                  <ReportFormatOption
+                    checked={reportFormat === "a4"}
+                    description="Таблица для печати на листе"
+                    label="A4 для печати"
+                    onChange={() => setReportFormat("a4")}
+                    value="a4"
+                  />
+                  <ReportFormatOption
+                    checked={reportFormat === "mobile"}
+                    description="Удобный вертикальный отчёт"
+                    label="Для телефона"
+                    onChange={() => setReportFormat("mobile")}
+                    value="mobile"
+                  />
+                </fieldset>
                 <button
                   type="button"
                   onClick={downloadPdf}
                   disabled={pdfIsLoading}
-                  className="primary-pill w-full disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                  className="primary-pill mt-4 w-full disabled:cursor-wait disabled:opacity-60 sm:w-auto"
                 >
                   {pdfIsLoading ? "Формируем PDF…" : "Скачать PDF"}
                 </button>
@@ -267,5 +288,39 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
         </div>
       </div>
     </div>
+  );
+}
+
+type ReportFormatOptionProps = {
+  checked: boolean;
+  description: string;
+  label: string;
+  onChange: () => void;
+  value: ReportFormat;
+};
+
+function ReportFormatOption({ checked, description, label, onChange, value }: ReportFormatOptionProps) {
+  return (
+    <label
+      className={`flex min-h-[4.5rem] cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3.5 transition-colors ${
+        checked
+          ? "border-black bg-[#f5f3ee] text-black"
+          : "border-neutral-200 bg-white text-black hover:border-neutral-300 hover:bg-neutral-50"
+      }`}
+    >
+      <input checked={checked} className="sr-only" name="report-format" onChange={onChange} type="radio" value={value} />
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${
+          checked ? "border-black" : "border-neutral-300"
+        }`}
+      >
+        {checked ? <span className="size-2 rounded-full bg-black" /> : null}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-black">{label}</span>
+        <span className="mt-1 block text-xs leading-5 text-neutral-500">{description}</span>
+      </span>
+    </label>
   );
 }
