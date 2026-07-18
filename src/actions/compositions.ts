@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { compositionSchema, toActionState, type ActionState } from "@/lib/admin-validation";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { deleteImageFromYandexDisk, uploadImageToYandexDisk, YandexDiskError } from "@/lib/yandex-disk";
 
 function parseComposition(formData: FormData, collectionId?: string) {
   let elements: unknown = [];
@@ -57,6 +58,12 @@ function toElementCreateInput(element: ReturnType<typeof compositionSchema.parse
   };
 }
 
+async function resolveImageUrl(formData: FormData, imageUrl: string | null) {
+  const image = formData.get("image");
+  if (!(image instanceof File) || image.size === 0) return imageUrl;
+  return uploadImageToYandexDisk(image, "compositions");
+}
+
 async function createComposition(formData: FormData, fixedCollectionId?: string): Promise<ActionState> {
   const parsed = parseComposition(formData, fixedCollectionId);
   if (!parsed.success) return parsed.state;
@@ -68,17 +75,19 @@ async function createComposition(formData: FormData, fixedCollectionId?: string)
   if (!collection) return { message: "Выбранная коллекция не найдена." };
 
   try {
+    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
     await prisma.composition.create({
       data: {
         collectionId: collection.id,
         name: parsed.data.name,
         slug: parsed.data.slug,
         description: parsed.data.description,
-        imageUrl: parsed.data.imageUrl,
+        imageUrl,
         elements: { create: parsed.data.elements.map(toElementCreateInput) },
       },
     });
   } catch (error) {
+    if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
   }
 
@@ -126,6 +135,7 @@ export async function updateCompositionAction(
   if (!nextCollection) return { message: "Выбранная коллекция не найдена." };
 
   try {
+    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
     await prisma.$transaction(async (transaction) => {
       await transaction.composition.update({
         where: { id },
@@ -134,7 +144,7 @@ export async function updateCompositionAction(
           name: parsed.data.name,
           slug: parsed.data.slug,
           description: parsed.data.description,
-          imageUrl: parsed.data.imageUrl,
+          imageUrl,
         },
       });
 
@@ -146,6 +156,7 @@ export async function updateCompositionAction(
       }
     });
   } catch (error) {
+    if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
   }
 
@@ -161,9 +172,16 @@ export async function deleteCompositionAction(id: string) {
 
   const composition = await prisma.composition.findUnique({
     where: { id },
-    select: { slug: true, collection: { select: { id: true, slug: true } } },
+    select: { slug: true, imageUrl: true, collection: { select: { id: true, slug: true } } },
   });
   if (!composition) redirect("/admin");
+
+  try {
+    await deleteImageFromYandexDisk(composition.imageUrl);
+  } catch (error) {
+    console.error("Could not remove composition image from Yandex Disk", error);
+    throw new Error("Не удалось удалить изображение с Яндекс Диска. Композиция не была удалена.");
+  }
 
   await prisma.composition.delete({ where: { id } });
   revalidateCompositionPaths(composition.collection.slug, composition.slug);

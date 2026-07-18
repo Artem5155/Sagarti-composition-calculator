@@ -23,8 +23,8 @@ const optionalTextSchema = z
 const optionalImageUrlSchema = z
   .string()
   .trim()
-  .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value), {
-    message: "Укажите полный адрес, начинающийся с http:// или https://.",
+  .refine((value) => value === "" || /^https?:\/\/\S+$/i.test(value) || value.startsWith("/api/images/yandex?path="), {
+    message: "Укажите корректный адрес изображения.",
   })
   .transform((value) => value || null);
 

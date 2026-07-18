@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { collectionSchema, toActionState, type ActionState } from "@/lib/admin-validation";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { deleteImageFromYandexDisk, uploadImageToYandexDisk, YandexDiskError } from "@/lib/yandex-disk";
 
 function parseCollection(formData: FormData) {
   return collectionSchema.safeParse({
@@ -33,6 +34,12 @@ function revalidateCollectionPaths(slug: string) {
   revalidatePath("/admin/collections");
 }
 
+async function resolveImageUrl(formData: FormData, imageUrl: string | null) {
+  const image = formData.get("image");
+  if (!(image instanceof File) || image.size === 0) return imageUrl;
+  return uploadImageToYandexDisk(image, "collections");
+}
+
 export async function createCollectionAction(
   _previousState: ActionState,
   formData: FormData,
@@ -42,10 +49,12 @@ export async function createCollectionAction(
   if (!parsed.success) return toActionState(parsed.error);
 
   try {
-    const collection = await prisma.collection.create({ data: parsed.data });
+    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
+    const collection = await prisma.collection.create({ data: { ...parsed.data, imageUrl } });
     revalidateCollectionPaths(collection.slug);
     redirect(`/admin/collections/${collection.id}`);
   } catch (error) {
+    if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
   }
 }
@@ -66,8 +75,10 @@ export async function updateCollectionAction(
   if (!existing) return { message: "Коллекция не найдена." };
 
   try {
-    await prisma.collection.update({ where: { id }, data: parsed.data });
+    const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
+    await prisma.collection.update({ where: { id }, data: { ...parsed.data, imageUrl } });
   } catch (error) {
+    if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
   }
 
@@ -84,10 +95,21 @@ export async function deleteCollectionAction(id: string) {
     where: { id },
     select: {
       slug: true,
-      compositions: { select: { slug: true } },
+      imageUrl: true,
+      compositions: { select: { slug: true, imageUrl: true } },
     },
   });
   if (!collection) redirect("/admin");
+
+  try {
+    await deleteImageFromYandexDisk(collection.imageUrl);
+    for (const composition of collection.compositions) {
+      await deleteImageFromYandexDisk(composition.imageUrl);
+    }
+  } catch (error) {
+    console.error("Could not remove collection images from Yandex Disk", error);
+    throw new Error("Не удалось удалить изображения с Яндекс Диска. Коллекция не была удалена.");
+  }
 
   await prisma.collection.delete({ where: { id } });
 

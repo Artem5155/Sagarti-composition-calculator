@@ -98,19 +98,16 @@ export function CollectionForm({ collection }: CollectionFormProps) {
         </div>
 
         <div className="lg:col-span-2">
-          <AdminField
-            label="URL изображения"
-            name="imageUrl"
-            hint="Необязательно. Полный адрес с http:// или https://"
-            error={state.fieldErrors?.imageUrl}
-          >
+          <AdminField label="Изображение" name="image" hint="JPG, PNG, WebP или AVIF, до 10 МБ.">
+            <input type="hidden" name="imageUrl" value={collection?.imageUrl || ""} />
             <input
-              id="imageUrl"
-              name="imageUrl"
-              type="url"
-              defaultValue={collection?.imageUrl || ""}
-              className="admin-input"
+              id="image"
+              name="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800"
             />
+            {collection?.imageUrl ? <p className="mt-2 text-xs text-neutral-500">Новое изображение заменит текущее.</p> : null}
           </AdminField>
         </div>
       </div>

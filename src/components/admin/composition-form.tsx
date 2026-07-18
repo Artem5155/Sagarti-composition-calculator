@@ -158,19 +158,16 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
           </div>
         </FormField>
 
-        <FormField
-          label="URL изображения"
-          name="imageUrl"
-          hint="Необязательно"
-          error={state.fieldErrors?.imageUrl}
-        >
+        <FormField label="Изображение" name="image" hint="JPG, PNG, WebP или AVIF, до 10 МБ.">
+          <input type="hidden" name="imageUrl" value={composition?.imageUrl || ""} />
           <input
-            id="imageUrl"
-            name="imageUrl"
-            type="url"
-            defaultValue={composition?.imageUrl || ""}
-            className="admin-input"
+            id="image"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800"
           />
+          {composition?.imageUrl ? <p className="mt-2 text-xs text-neutral-500">Новое изображение заменит текущее.</p> : null}
         </FormField>
 
         <div className="lg:col-span-2">

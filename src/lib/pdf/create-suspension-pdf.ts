@@ -14,17 +14,29 @@ type CreateSuspensionPdfInput = {
   elements: SuspensionElementResult[];
 };
 
+type TableRow = {
+  elementName: string;
+  isFirstInElement: boolean;
+  pointLabel: string;
+  offsetMm: number;
+  lengthMm: number;
+};
+
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
-const MARGIN = 46;
+const MARGIN = 42;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
+const FOOTER_Y = 24;
+const FIRST_PAGE_BOTTOM = 72;
+const CONTINUATION_PAGE_BOTTOM = 48;
+const TABLE_HEADER_HEIGHT = 21;
+const TABLE_ROW_HEIGHT = 21;
 const FONT_PATH = path.join(process.cwd(), "public", "fonts");
 
-const paper = rgb(0.984, 0.98, 0.969);
-const ink = rgb(0.035, 0.035, 0.035);
-const muted = rgb(0.4, 0.39, 0.37);
-const line = rgb(0.87, 0.855, 0.825);
-const soft = rgb(0.95, 0.94, 0.92);
+const paper = rgb(0.99, 0.987, 0.98);
+const ink = rgb(0.045, 0.043, 0.04);
+const muted = rgb(0.42, 0.4, 0.37);
+const line = rgb(0.84, 0.825, 0.79);
 
 let fontFilesPromise: Promise<[Buffer, Buffer]> | undefined;
 
@@ -43,6 +55,8 @@ export async function createSuspensionPdf(input: CreateSuspensionPdfInput) {
 
   const regular = await document.embedFont(regularFontBytes, { subset: true });
   const bold = await document.embedFont(boldFontBytes, { subset: true });
+  const rows = flattenRows(input.elements);
+  const columnWidths = [CONTENT_WIDTH * 0.36, CONTENT_WIDTH * 0.2, CONTENT_WIDTH * 0.22, CONTENT_WIDTH * 0.22];
 
   document.setTitle(`Расчёт длины подвесов — ${input.compositionName}`);
   document.setAuthor("Sagarti");
@@ -52,36 +66,67 @@ export async function createSuspensionPdf(input: CreateSuspensionPdfInput) {
 
   let page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = drawFirstPageHeader(page, regular, bold, input);
-  y = drawProjectDetails(page, regular, bold, y, input);
-  y -= 24;
+  y = drawTableHeader(page, regular, y, columnWidths);
+  let isFirstPage = true;
+  let currentGroupRows = 0;
+  let hasDrawnRows = false;
 
-  const columnWidths = [CONTENT_WIDTH * 0.35, CONTENT_WIDTH * 0.3, CONTENT_WIDTH * 0.35];
+  for (const row of rows) {
+    if (row.isFirstInElement) {
+      currentGroupRows = countGroupRows(rows, row);
+      const rowsToKeep = Math.min(2, currentGroupRows);
+      const minimumSpace = rowsToKeep * TABLE_ROW_HEIGHT;
+      const bottom = isFirstPage ? FIRST_PAGE_BOTTOM : CONTINUATION_PAGE_BOTTOM;
 
-  for (const element of input.elements) {
-    if (y < 165) {
-      page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-      y = drawContinuationHeader(page, regular, bold);
-    }
-
-    y = drawElementTitle(page, regular, bold, y, element.name, element.label);
-    y = drawTableHeader(page, regular, y, columnWidths);
-
-    for (const mountPoint of element.mountPoints) {
-      if (y < 100) {
+      if (y - minimumSpace < bottom) {
         page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
         y = drawContinuationHeader(page, regular, bold);
-        y = drawElementTitle(page, regular, bold, y, `${element.name} — продолжение`, element.label);
         y = drawTableHeader(page, regular, y, columnWidths);
+        isFirstPage = false;
       }
-
-      y = drawTableRow(page, regular, bold, y, columnWidths, mountPoint);
     }
 
-    y -= 22;
+    const bottom = isFirstPage ? FIRST_PAGE_BOTTOM : CONTINUATION_PAGE_BOTTOM;
+    if (y - TABLE_ROW_HEIGHT < bottom) {
+      page = document.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+      y = drawContinuationHeader(page, regular, bold);
+      y = drawTableHeader(page, regular, y, columnWidths);
+      isFirstPage = false;
+    }
+
+    if (row.isFirstInElement && hasDrawnRows) {
+      drawElementDivider(page, y);
+    }
+    y = drawTableRow(page, regular, bold, y, columnWidths, row);
+    hasDrawnRows = true;
   }
 
-  drawPageNumbers(document, regular);
+  drawFirstPageFormula(document.getPages()[0], regular);
+  drawFooters(document, regular);
   return document.save();
+}
+
+function flattenRows(elements: SuspensionElementResult[]) {
+  return elements.flatMap((element) =>
+    element.mountPoints.map((mountPoint, index) => ({
+      elementName: element.name,
+      isFirstInElement: index === 0,
+      pointLabel: mountPoint.label,
+      offsetMm: mountPoint.offsetFromProjectHeightMm,
+      lengthMm: mountPoint.lengthMm,
+    })),
+  );
+}
+
+function countGroupRows(rows: TableRow[], firstRow: TableRow) {
+  const firstIndex = rows.indexOf(firstRow);
+  let count = 0;
+
+  for (let index = firstIndex; index < rows.length && (index === firstIndex || !rows[index].isFirstInElement); index += 1) {
+    count += 1;
+  }
+
+  return count;
 }
 
 function drawPageBase(page: PDFPage) {
@@ -91,135 +136,97 @@ function drawPageBase(page: PDFPage) {
 function drawFirstPageHeader(page: PDFPage, regular: PDFFont, bold: PDFFont, input: CreateSuspensionPdfInput) {
   drawPageBase(page);
   const top = PAGE_HEIGHT - MARGIN;
+  const date = new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Moscow",
+  }).format(input.calculatedAt);
 
-  page.drawText("SAGARTI", { x: MARGIN, y: top, size: 12, font: bold, color: ink });
-  page.drawText("КАЛЬКУЛЯТОР ПОДВЕСОВ", {
-    x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize("КАЛЬКУЛЯТОР ПОДВЕСОВ", 7),
-    y: top + 2,
+  page.drawText("SAGARTI", { x: MARGIN, y: top, size: 9, font: bold, color: ink });
+  const documentLabel = "МОНТАЖНЫЙ РАСЧЁТ";
+  page.drawText(documentLabel, {
+    x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(documentLabel, 7),
+    y: top + 1,
     size: 7,
     font: regular,
     color: muted,
   });
-  page.drawLine({ start: { x: MARGIN, y: top - 14 }, end: { x: PAGE_WIDTH - MARGIN, y: top - 14 }, thickness: 0.7, color: line });
+  page.drawLine({ start: { x: MARGIN, y: top - 12 }, end: { x: PAGE_WIDTH - MARGIN, y: top - 12 }, thickness: 0.6, color: line });
 
-  page.drawText("Расчёт длины", { x: MARGIN, y: top - 68, size: 30, font: bold, color: ink });
-  page.drawText("подвесов", { x: MARGIN, y: top - 104, size: 30, font: bold, color: ink });
-  page.drawText("Подготовлено для интерьерной композиции Sagarti", {
-    x: MARGIN,
-    y: top - 132,
-    size: 9.5,
-    font: regular,
-    color: muted,
-  });
+  page.drawText("Расчёт подвесов", { x: MARGIN, y: top - 48, size: 24, font: bold, color: ink });
 
-  const date = new Intl.DateTimeFormat("ru-RU", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Moscow",
-  }).format(input.calculatedAt);
-  const dateLabel = `Расчёт от ${date}`;
-  page.drawText(dateLabel, {
-    x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(dateLabel, 8),
-    y: top - 130,
-    size: 8,
-    font: regular,
-    color: muted,
-  });
+  const detailsTop = top - 70;
+  const leftWidth = CONTENT_WIDTH * 0.62;
+  drawMeta(page, regular, bold, "КОЛЛЕКЦИЯ", input.collectionName, MARGIN, detailsTop, leftWidth);
+  drawMeta(page, regular, bold, "КОМПОЗИЦИЯ", input.compositionName, MARGIN, detailsTop - 25, leftWidth);
+  drawMeta(page, regular, bold, "ПРОЕКТНАЯ ВЫСОТА", `${formatNumber(input.projectHeightMm)} мм`, MARGIN + leftWidth + 18, detailsTop, CONTENT_WIDTH - leftWidth - 18);
+  drawMeta(page, regular, bold, "ДАТА РАСЧЁТА", date, MARGIN + leftWidth + 18, detailsTop - 25, CONTENT_WIDTH - leftWidth - 18);
 
-  return top - 172;
+  page.drawLine({ start: { x: MARGIN, y: detailsTop - 61 }, end: { x: PAGE_WIDTH - MARGIN, y: detailsTop - 61 }, thickness: 0.6, color: line });
+  return detailsTop - 76;
 }
 
-function drawProjectDetails(
-  page: PDFPage,
-  regular: PDFFont,
-  bold: PDFFont,
-  startY: number,
-  input: CreateSuspensionPdfInput,
-) {
-  const height = 95;
-  const left = MARGIN + 16;
-  page.drawRectangle({ x: MARGIN, y: startY - height, width: CONTENT_WIDTH, height, color: soft });
-
-  drawDetail(page, regular, bold, "КОЛЛЕКЦИЯ", input.collectionName, left, startY - 22, CONTENT_WIDTH - 32);
-  drawDetail(page, regular, bold, "КОМПОЗИЦИЯ", input.compositionName, left, startY - 52, CONTENT_WIDTH - 176);
-
-  const projectHeight = `${formatNumber(input.projectHeightMm)} мм`;
-  const labelWidth = bold.widthOfTextAtSize(projectHeight, 12);
-  const badgeWidth = Math.max(120, labelWidth + 28);
-  const badgeX = PAGE_WIDTH - MARGIN - badgeWidth - 16;
-  page.drawRectangle({ x: badgeX, y: startY - 72, width: badgeWidth, height: 30, color: ink });
-  page.drawText("ПРОЕКТНАЯ ВЫСОТА", { x: badgeX + 12, y: startY - 53, size: 6.2, font: regular, color: rgb(1, 1, 1) });
-  page.drawText(projectHeight, { x: badgeX + 12, y: startY - 66, size: 12, font: bold, color: rgb(1, 1, 1) });
-
-  return startY - height;
-}
-
-function drawDetail(page: PDFPage, regular: PDFFont, bold: PDFFont, label: string, value: string, x: number, y: number, maxWidth: number) {
-  page.drawText(label, { x, y, size: 6.5, font: regular, color: muted });
-  page.drawText(fitText(value, bold, 11, maxWidth), { x, y: y - 14, size: 11, font: bold, color: ink });
+function drawMeta(page: PDFPage, regular: PDFFont, bold: PDFFont, label: string, value: string, x: number, y: number, maxWidth: number) {
+  page.drawText(label, { x, y, size: 6.3, font: regular, color: muted });
+  page.drawText(fitText(value, bold, 8.8, maxWidth), { x, y: y - 12, size: 8.8, font: bold, color: ink });
 }
 
 function drawContinuationHeader(page: PDFPage, regular: PDFFont, bold: PDFFont) {
   drawPageBase(page);
   const top = PAGE_HEIGHT - MARGIN;
-  page.drawText("SAGARTI", { x: MARGIN, y: top, size: 11, font: bold, color: ink });
-  const label = "Расчёт длины подвесов · продолжение";
-  page.drawText(label, { x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(label, 8), y: top + 1, size: 8, font: regular, color: muted });
-  page.drawLine({ start: { x: MARGIN, y: top - 14 }, end: { x: PAGE_WIDTH - MARGIN, y: top - 14 }, thickness: 0.7, color: line });
-  return top - 46;
-}
-
-function drawElementTitle(page: PDFPage, regular: PDFFont, bold: PDFFont, y: number, name: string, label: string) {
-  page.drawText("ЭЛЕМЕНТ КОМПОЗИЦИИ", { x: MARGIN, y, size: 6.5, font: regular, color: muted });
-  page.drawText(fitText(name, bold, 16, CONTENT_WIDTH - 90), { x: MARGIN, y: y - 20, size: 16, font: bold, color: ink });
-  const labelText = fitText(label, regular, 8, 78);
-  page.drawText(labelText, { x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(labelText, 8), y: y - 16, size: 8, font: regular, color: muted });
-  page.drawLine({ start: { x: MARGIN, y: y - 30 }, end: { x: PAGE_WIDTH - MARGIN, y: y - 30 }, thickness: 0.7, color: line });
-  return y - 42;
+  page.drawText("SAGARTI", { x: MARGIN, y: top, size: 9, font: bold, color: ink });
+  const title = "Расчёт подвесов — продолжение";
+  page.drawText(title, {
+    x: PAGE_WIDTH - MARGIN - regular.widthOfTextAtSize(title, 8),
+    y: top + 1,
+    size: 8,
+    font: regular,
+    color: muted,
+  });
+  page.drawLine({ start: { x: MARGIN, y: top - 12 }, end: { x: PAGE_WIDTH - MARGIN, y: top - 12 }, thickness: 0.6, color: line });
+  return top - 31;
 }
 
 function drawTableHeader(page: PDFPage, regular: PDFFont, y: number, widths: number[]) {
-  const labels = ["ТОЧКА КРЕПЛЕНИЯ", "СМЕЩЕНИЕ ОТ ВЫСОТЫ", "ДЛИНА ПОДВЕСА"];
+  const labels = ["ЭЛЕМЕНТ", "ТОЧКА", "СМЕЩЕНИЕ ОТ HПР", "ДЛИНА ПОДВЕСА"];
   let x = MARGIN;
+
   labels.forEach((label, index) => {
     const size = 6.5;
     const textWidth = regular.widthOfTextAtSize(label, size);
     page.drawText(label, {
-      x: index === 0 ? x : x + widths[index] - textWidth,
-      y: y - 10,
+      x: index < 2 ? x : x + widths[index] - textWidth,
+      y: y - 9,
       size,
       font: regular,
       color: muted,
     });
     x += widths[index];
   });
-  page.drawLine({ start: { x: MARGIN, y: y - 18 }, end: { x: PAGE_WIDTH - MARGIN, y: y - 18 }, thickness: 0.7, color: line });
-  return y - 18;
+
+  page.drawLine({ start: { x: MARGIN, y: y - 16 }, end: { x: PAGE_WIDTH - MARGIN, y: y - 16 }, thickness: 0.7, color: line });
+  return y - TABLE_HEADER_HEIGHT;
 }
 
-function drawTableRow(
-  page: PDFPage,
-  regular: PDFFont,
-  bold: PDFFont,
-  y: number,
-  widths: number[],
-  mountPoint: SuspensionElementResult["mountPoints"][number],
-) {
-  const height = 34;
+function drawTableRow(page: PDFPage, regular: PDFFont, bold: PDFFont, y: number, widths: number[], row: TableRow) {
   const values = [
-    fitText(mountPoint.label, bold, 10, widths[0] - 12),
-    `${formatNumber(mountPoint.offsetFromProjectHeightMm)} мм`,
-    `${formatNumber(mountPoint.lengthMm)} мм`,
+    row.isFirstInElement ? fitText(row.elementName, bold, 8.5, widths[0] - 8) : "",
+    fitText(row.pointLabel, regular, 8.5, widths[1] - 8),
+    `${formatNumber(row.offsetMm)} мм`,
+    `${formatNumber(row.lengthMm)} мм`,
   ];
   let x = MARGIN;
 
   values.forEach((value, index) => {
-    const font = index === 2 ? bold : regular;
-    const size = index === 2 ? 11 : 9.5;
+    const font = index === 0 || index === 3 ? bold : regular;
+    const size = 8.5;
     const textWidth = font.widthOfTextAtSize(value, size);
     page.drawText(value, {
-      x: index === 0 ? x : x + widths[index] - textWidth,
-      y: y - 22,
+      x: index < 2 ? x : x + widths[index] - textWidth,
+      y: y - 14,
       size,
       font,
       color: ink,
@@ -227,22 +234,36 @@ function drawTableRow(
     x += widths[index];
   });
 
-  page.drawLine({ start: { x: MARGIN, y: y - height }, end: { x: PAGE_WIDTH - MARGIN, y: y - height }, thickness: 0.5, color: line });
-  return y - height;
+  page.drawLine({ start: { x: MARGIN, y: y - TABLE_ROW_HEIGHT }, end: { x: PAGE_WIDTH - MARGIN, y: y - TABLE_ROW_HEIGHT }, thickness: 0.35, color: line });
+  return y - TABLE_ROW_HEIGHT;
 }
 
-function drawPageNumbers(document: PDFDocument, font: PDFFont) {
+function drawElementDivider(page: PDFPage, y: number) {
+  page.drawLine({
+    start: { x: MARGIN, y },
+    end: { x: PAGE_WIDTH - MARGIN, y },
+    thickness: 1.05,
+    color: rgb(0.68, 0.66, 0.62),
+  });
+}
+
+function drawFirstPageFormula(page: PDFPage, regular: PDFFont) {
+  page.drawLine({ start: { x: MARGIN, y: 55 }, end: { x: PAGE_WIDTH - MARGIN, y: 55 }, thickness: 0.5, color: line });
+  page.drawText("L = Hпр − смещение", { x: MARGIN, y: 43, size: 7.5, font: regular, color: muted });
+}
+
+function drawFooters(document: PDFDocument, font: PDFFont) {
   const pages = document.getPages();
   pages.forEach((page, index) => {
+    page.drawText("Sagarti", { x: MARGIN, y: FOOTER_Y, size: 7.5, font, color: muted });
     const label = `${index + 1} / ${pages.length}`;
     page.drawText(label, {
-      x: PAGE_WIDTH - MARGIN - font.widthOfTextAtSize(label, 8),
-      y: 24,
-      size: 8,
+      x: PAGE_WIDTH - MARGIN - font.widthOfTextAtSize(label, 7.5),
+      y: FOOTER_Y,
+      size: 7.5,
       font,
       color: muted,
     });
-    page.drawText("Sagarti", { x: MARGIN, y: 24, size: 8, font, color: muted });
   });
 }
 
