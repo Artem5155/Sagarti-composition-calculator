@@ -48,15 +48,17 @@ export async function createCollectionAction(
   const parsed = parseCollection(formData);
   if (!parsed.success) return toActionState(parsed.error);
 
+  let collection: { id: string; slug: string };
   try {
     const imageUrl = await resolveImageUrl(formData, parsed.data.imageUrl);
-    const collection = await prisma.collection.create({ data: { ...parsed.data, imageUrl } });
-    revalidateCollectionPaths(collection.slug);
-    redirect(`/admin/collections/${collection.id}`);
+    collection = await prisma.collection.create({ data: { ...parsed.data, imageUrl } });
   } catch (error) {
     if (error instanceof YandexDiskError) return { message: error.message };
     return databaseError(error);
   }
+
+  revalidateCollectionPaths(collection.slug);
+  redirect(`/admin/collections/${collection.id}`);
 }
 
 export async function updateCollectionAction(

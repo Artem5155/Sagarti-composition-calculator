@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { deleteCollectionAction } from "@/actions/collections";
+import { DeleteEntityButton } from "@/components/admin/delete-entity-button";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { prisma } from "@/lib/prisma";
 
@@ -34,7 +36,7 @@ export default async function AdminPage() {
             <span>Название</span>
             <span>Slug</span>
             <span>Композиции</span>
-            <span className="w-28" />
+            <span className="w-44" />
           </div>
           <div className="divide-y divide-neutral-200">
             {collections.map((collection) => (
@@ -55,9 +57,12 @@ export default async function AdminPage() {
                 </div>
                 <span className="hidden break-all text-sm text-neutral-600 md:block">{collection.slug}</span>
                 <span className="text-sm text-neutral-500">{collection._count.compositions} комп.</span>
+                <div className="flex flex-col gap-1 sm:flex-row md:justify-end">
                 <Link href={`/admin/collections/${collection.id}`} className="admin-secondary-button w-full md:w-28">
                   Открыть
                 </Link>
+                <DeleteEntityButton action={deleteCollectionAction.bind(null, collection.id)} entityName={collection.name} />
+                </div>
               </article>
             ))}
           </div>
