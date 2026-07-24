@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { createCollectionAction, updateCollectionAction } from "@/actions/collections";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { ImageCropField } from "@/components/admin/image-crop-field";
 import { initialActionState } from "@/lib/admin-validation";
 import { slugify } from "@/lib/slug";
 
@@ -25,6 +26,7 @@ export function CollectionForm({ collection }: CollectionFormProps) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [name, setName] = useState(collection?.name || "");
   const [slug, setSlug] = useState(collection?.slug || slugify(collection?.name || ""));
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(collection?.imageUrl || null);
 
   function updateName(nextName: string) {
     setName(nextName);
@@ -70,19 +72,13 @@ export function CollectionForm({ collection }: CollectionFormProps) {
         <div className="lg:col-span-2">
           <AdminField label="Изображение" name="image" hint="JPG, PNG, WebP или AVIF, до 10 МБ.">
             <input type="hidden" name="imageUrl" value={collection?.imageUrl || ""} />
-            {collection?.imageUrl ? (
+            {imagePreviewUrl ? (
               <div className="mb-3 overflow-hidden rounded-2xl border border-black/10 bg-[#e9e5dc]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={collection.imageUrl} alt="Текущая обложка коллекции" className="max-h-72 w-full object-contain" />
+                <img src={imagePreviewUrl} alt="Предпросмотр обложки коллекции" className="max-h-72 w-full object-contain" />
               </div>
             ) : null}
-            <input
-              id="image"
-              name="image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800"
-            />
+            <ImageCropField id="image" name="image" aspectRatio={0.84} onPreviewChange={setImagePreviewUrl} accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800" />
             {collection?.imageUrl ? <p className="mt-2 text-xs text-neutral-500">Новое изображение заменит текущее.</p> : null}
           </AdminField>
         </div>

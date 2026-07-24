@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { createCompositionAction, createCompositionInCollectionAction, updateCompositionAction } from "@/actions/compositions";
 import { ElementsEditor, type EditableElement } from "@/components/admin/elements-editor";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { ImageCropField } from "@/components/admin/image-crop-field";
 import { initialActionState } from "@/lib/admin-validation";
 import { slugify } from "@/lib/slug";
 
@@ -150,6 +151,8 @@ type CompositionImageFieldProps = {
 
 function CompositionImageField({ label, hint, urlName, fileName, removeName, currentUrl, error }: CompositionImageFieldProps) {
   const [isMarkedForRemoval, setIsMarkedForRemoval] = useState(false);
+  const [urlValue, setUrlValue] = useState(currentUrl || "");
+  const [previewUrl, setPreviewUrl] = useState(currentUrl);
 
   function requestRemoval() {
     if (window.confirm(`Удалить текущее изображение «${label}» после сохранения композиции?`)) {
@@ -157,17 +160,35 @@ function CompositionImageField({ label, hint, urlName, fileName, removeName, cur
     }
   }
 
+  function showCroppedPreview(nextPreviewUrl: string) {
+    setPreviewUrl(nextPreviewUrl);
+    setIsMarkedForRemoval(false);
+  }
+
   return (
     <FormField label={label} name={fileName} hint={hint} error={error}>
       <div className="space-y-3">
         <input type="hidden" name={removeName} value={isMarkedForRemoval ? "true" : "false"} />
-        <input id={urlName} name={urlName} type="url" defaultValue={currentUrl || ""} placeholder="https://example.com/image.jpg" className="admin-input" />
+        <input
+          id={urlName}
+          name={urlName}
+          type="url"
+          value={urlValue}
+          onChange={(event) => {
+            const nextUrl = event.target.value;
+            setUrlValue(nextUrl);
+            setPreviewUrl(nextUrl.trim() || null);
+            setIsMarkedForRemoval(false);
+          }}
+          placeholder="https://example.com/image.jpg"
+          className="admin-input"
+        />
         <p className="text-xs text-neutral-500">Или загрузите файл — он заменит указанную ссылку.</p>
-        <input id={fileName} name={fileName} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800" />
-        {currentUrl ? (
+        <ImageCropField id={fileName} name={fileName} aspectRatio={fileName === "previewImage" ? 0.84 : 4 / 3} onPreviewChange={showCroppedPreview} accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-2xl file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800" />
+        {previewUrl && !isMarkedForRemoval ? (
           <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#e9e5dc]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={currentUrl} alt={`Текущее изображение: ${label}`} className="max-h-64 w-full object-contain" />
+            <img src={previewUrl} alt={`Предпросмотр: ${label}`} className="max-h-64 w-full object-contain" />
           </div>
         ) : null}
         {currentUrl ? (

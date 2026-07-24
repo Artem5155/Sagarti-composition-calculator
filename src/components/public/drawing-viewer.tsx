@@ -26,12 +26,12 @@ export function DrawingViewer({ imageUrl, alt }: DrawingViewerProps) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[0.5rem] border border-neutral-200 bg-white text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black lg:aspect-auto lg:h-[min(31rem,calc(100svh-15rem))]"
+        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[0.5rem] border border-neutral-200 bg-white text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
         aria-label="Открыть чертёж на весь экран"
       >
         {/* Администратор задаёт URL; обычный img поддерживает внешние HTTP(S)-изображения. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageUrl} alt={alt} className="size-full object-contain p-3" />
+        <img src={imageUrl} alt={alt} className="size-full object-cover" />
         <span className="absolute bottom-4 right-4 rounded-full bg-black px-4 py-2 text-xs font-medium text-white shadow-lg transition group-hover:bg-neutral-800">
           Развернуть
         </span>
