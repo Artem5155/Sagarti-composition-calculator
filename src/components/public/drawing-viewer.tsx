@@ -26,7 +26,7 @@ export function DrawingViewer({ imageUrl, alt }: DrawingViewerProps) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[1.7rem] bg-[#e9e5dc] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black"
+        className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[0.75rem] bg-[#e9e5dc] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black lg:aspect-auto lg:h-[min(31rem,calc(100svh-15rem))]"
         aria-label="Открыть чертёж на весь экран"
       >
         {/* Администратор задаёт URL; обычный img поддерживает внешние HTTP(S)-изображения. */}
@@ -35,7 +35,7 @@ export function DrawingViewer({ imageUrl, alt }: DrawingViewerProps) {
         <span className="absolute bottom-4 right-4 rounded-full bg-black px-4 py-2 text-xs font-medium text-white shadow-lg transition group-hover:bg-neutral-800">
           Развернуть
         </span>
-        <span className="pointer-events-none absolute inset-0 rounded-[1.7rem] ring-1 ring-inset ring-black/10" />
+        <span className="pointer-events-none absolute inset-0 rounded-[0.75rem] ring-1 ring-inset ring-black/10" />
       </button>
 
       {isOpen ? (

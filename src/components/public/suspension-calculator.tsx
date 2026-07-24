@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 
 import {
   calculateSuspensionLengths,
@@ -26,6 +26,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfIsLoading, setPdfIsLoading] = useState(false);
   const [reportFormat, setReportFormat] = useState<ReportFormat>("a4");
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +57,11 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
     setError(null);
     setPdfError(null);
     setResults(calculateSuspensionLengths(projectHeightMm, elements));
+    requestAnimationFrame(() => {
+      if (window.matchMedia("(max-width: 639px)").matches) {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
   }
 
   async function downloadPdf() {
@@ -162,7 +168,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
           </form>
         </div>
 
-        <div className="min-w-0 bg-white p-5 sm:p-10">
+        <div ref={resultsRef} className="min-w-0 bg-white p-4 sm:p-10">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="eyebrow">Результат</p>
@@ -179,9 +185,9 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
 
           {results ? (
             <>
-              <div className="space-y-8">
+              <div className="space-y-5 sm:space-y-8">
                 {results.map((element) => (
-                  <section key={element.id} className="border-t border-neutral-200 pt-6">
+                  <section key={element.id} className="pt-4 sm:pt-6">
                     <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                       <div>
                         <h4 className="text-xl font-semibold text-black">{element.name}</h4>
@@ -194,16 +200,16 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
 
                     <div className="grid gap-3 sm:hidden">
                       {element.mountPoints.map((mountPoint) => (
-                        <article key={mountPoint.id} className="rounded-[1.4rem] border border-neutral-200 p-4">
+                        <article key={mountPoint.id} className="rounded-[1.4rem] border border-neutral-200 p-3">
                           <div className="flex min-w-0 items-center justify-between gap-3">
                             <span className="truncate font-medium text-black">{mountPoint.label}</span>
                             <span className="shrink-0 text-xs text-neutral-500">
                               смещение {mountPoint.offsetFromProjectHeightMm.toLocaleString("ru-RU")} мм
                             </span>
                           </div>
-                          <div className="mt-5 flex items-end justify-between gap-3 border-t border-neutral-200 pt-4">
+                          <div className="mt-3 flex items-end justify-between gap-3 pt-3">
                             <span className="text-xs uppercase tracking-[0.18em] text-neutral-500">Длина</span>
-                            <span className="text-3xl font-medium tracking-tight text-black">
+                            <span className="text-2xl font-medium tracking-tight text-black">
                               {mountPoint.lengthMm.toLocaleString("ru-RU")} мм
                             </span>
                           </div>
@@ -239,7 +245,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
                 ))}
               </div>
 
-              <div className="mt-8 border-t border-neutral-200 pt-6">
+              <div className="mt-8 pt-6">
                 <p className="eyebrow">Скачать отчёт</p>
                 <fieldset className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Формат PDF-отчёта">
                   <ReportFormatOption

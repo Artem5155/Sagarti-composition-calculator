@@ -8,6 +8,22 @@
   --soft: #f3f1ec;
 }
 
+@font-face {
+  font-family: "Sharp Serif Text PanEuro Light";
+  src: url("/fonts/Sharp Serif Text PanEuro Light.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MacanPanWeb";
+  src: url("/fonts/MacanPanWeb-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -48,6 +64,27 @@ input {
 }
 
 @layer components {
+  .public-ui {
+    font-family: "MacanPanWeb", Arial, Helvetica, sans-serif;
+  }
+
+  .public-ui h1,
+  .public-ui h2,
+  .public-ui h3,
+  .public-ui h4,
+  .public-ui .serif-display {
+    font-family: "Sharp Serif Text PanEuro Light", Georgia, serif;
+    font-weight: 300;
+  }
+
+  .collection-card .eyebrow,
+  .collection-card > div > span,
+  .home-collections .eyebrow,
+  .collection-hero .eyebrow,
+  .composition-hero .eyebrow {
+    display: none;
+  }
+
   .serif-display {
     font-family: "Bodoni 72", "Bodoni MT", Didot, "Times New Roman", Times, serif;
     font-weight: 400;

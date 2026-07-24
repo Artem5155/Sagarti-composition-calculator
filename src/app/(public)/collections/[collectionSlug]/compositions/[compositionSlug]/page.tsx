@@ -66,7 +66,7 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
 
   return (
     <main className="min-h-[calc(100vh-12rem)]">
-      <section className="mx-auto max-w-[116rem] px-4 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16 lg:px-10">
+      <section className="mx-auto max-w-[116rem] px-4 pb-10 pt-2 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
         <Breadcrumbs
           items={[
             { label: "Коллекции", href: "/" },
@@ -75,14 +75,14 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
           ]}
         />
 
-        <div className="mt-14 grid items-center gap-10 lg:mt-20 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
-          <div>
+        <div className="mt-2 grid items-start gap-8 lg:mt-4 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
+          <div className="composition-hero text-center lg:text-left">
             <p className="eyebrow">Шаг 3 · композиция</p>
-            <h1 className="serif-display mt-5 break-words text-[clamp(3.8rem,8vw,8.5rem)] text-black">
+            <h1 className="serif-display mt-3 break-words text-[clamp(3.8rem,8vw,8.5rem)] text-black sm:mt-5">
               {composition.name}
             </h1>
             {composition.description ? (
-              <p className="mt-8 max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
+            <p className="mt-6 max-w-2xl text-base leading-6 text-neutral-600 sm:text-lg sm:leading-7">
                 {composition.description}
               </p>
             ) : null}
@@ -105,7 +105,7 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
         </div>
       </section>
 
-      <section className="border-t border-neutral-200 bg-white px-4 py-14 sm:px-8 sm:py-24 lg:px-10">
+      <section className="px-4 py-8 sm:px-8 sm:py-12 lg:px-10">
         <div className="mx-auto max-w-[116rem]">
           <SuspensionCalculator compositionId={composition.id} elements={composition.elements} />
         </div>

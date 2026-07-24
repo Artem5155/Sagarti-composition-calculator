@@ -15,11 +15,13 @@ import {
 export type SuspensionReportFormat = "a4" | "mobile";
 
 const FONT_PATH = path.join(process.cwd(), "public", "fonts");
-const paper = rgb(0.99, 0.987, 0.98);
-const ink = rgb(0.045, 0.043, 0.04);
-const muted = rgb(0.42, 0.4, 0.37);
-const line = rgb(0.84, 0.825, 0.79);
-const strongLine = rgb(0.68, 0.66, 0.62);
+const paper = rgb(1, 1, 1);
+const ink = rgb(0.031, 0.031, 0.031);
+const muted = rgb(0.427, 0.416, 0.392);
+const line = rgb(0.91, 0.9, 0.87);
+const strongLine = rgb(0.76, 0.745, 0.71);
+const surface = rgb(0.961, 0.953, 0.933);
+const drawingSurface = rgb(0.914, 0.898, 0.863);
 
 const A4 = {
   width: 595.28,
@@ -47,8 +49,8 @@ let fontFilesPromise: Promise<[Buffer, Buffer]> | undefined;
 
 function loadFontFiles() {
   fontFilesPromise ??= Promise.all([
-    readFile(path.join(FONT_PATH, "NotoSans-Regular.ttf")),
-    readFile(path.join(FONT_PATH, "NotoSans-Bold.ttf")),
+    readFile(path.join(FONT_PATH, "MacanPanWeb-Regular.ttf")),
+    readFile(path.join(FONT_PATH, "Sharp Serif Text PanEuro Light.ttf")),
   ]);
   return fontFilesPromise;
 }
@@ -207,7 +209,7 @@ function drawMobileDrawing(page: PDFPage, regular: PDFFont, bold: PDFFont, drawi
   page.drawText("ЧЕРТЁЖ КОМПОЗИЦИИ", { x: MOBILE.margin, y: labelY, size: 6.4, font: regular, color: muted });
   const dimensions = containedDimensions(drawing, contentWidth, availableHeight);
   const imageY = labelY - 14 - dimensions.height;
-  page.drawRectangle({ x: MOBILE.margin, y: imageY, width: contentWidth, height: dimensions.height, color: rgb(0.95, 0.945, 0.93) });
+  page.drawRectangle({ x: MOBILE.margin, y: imageY, width: contentWidth, height: dimensions.height, color: drawingSurface });
   page.drawImage(drawing, {
     x: MOBILE.margin + (contentWidth - dimensions.width) / 2,
     y: imageY,
@@ -243,7 +245,7 @@ function drawA4TableRow(page: PDFPage, regular: PDFFont, bold: PDFFont, y: numbe
   const values = [row.isFirstInElement ? fitText(row.elementName, bold, 8.5, widths[0] - 8) : "", fitText(row.pointLabel, regular, 8.5, widths[1] - 8), formatMillimeters(row.offsetMm), formatMillimeters(row.lengthMm)];
   let x = A4.margin;
   values.forEach((value, index) => {
-    const font = index === 0 || index === 3 ? bold : regular;
+    const font = index === 0 ? bold : regular;
     const size = 8.5;
     page.drawText(value, { x: index < 2 ? x : x + widths[index] - font.widthOfTextAtSize(value, size), y: y - 14, size, font, color: ink });
     x += widths[index];
@@ -270,9 +272,9 @@ function drawMobileFirstHeader(page: PDFPage, regular: PDFFont, bold: PDFFont, r
   page.drawText("Расчёт подвесов", { x: MOBILE.margin, y: top - 41, size: 20, font: bold, color: ink });
   drawMeta(page, regular, bold, "КОЛЛЕКЦИЯ", report.collectionName, MOBILE.margin, top - 65, contentWidth);
   drawMeta(page, regular, bold, "КОМПОЗИЦИЯ", report.compositionName, MOBILE.margin, top - 88, contentWidth);
-  page.drawRectangle({ x: MOBILE.margin, y: top - 145, width: contentWidth, height: 32, color: rgb(0.95, 0.945, 0.93) });
+  page.drawRectangle({ x: MOBILE.margin, y: top - 145, width: contentWidth, height: 32, color: surface });
   page.drawText("ПРОЕКТНАЯ ВЫСОТА", { x: MOBILE.margin + 10, y: top - 127, size: 6.5, font: regular, color: muted });
-  drawRightText(page, bold, formatMillimeters(report.projectHeightMm), MOBILE.width - MOBILE.margin - 10, top - 130, 11, ink);
+  drawRightText(page, regular, formatMillimeters(report.projectHeightMm), MOBILE.width - MOBILE.margin - 10, top - 130, 11, ink);
   page.drawText(report.calculatedAtLabel, { x: MOBILE.margin, y: top - 161, size: 7, font: regular, color: muted });
   return top - 183;
 }
@@ -298,14 +300,14 @@ function drawMobilePoint(page: PDFPage, regular: PDFFont, bold: PDFFont, y: numb
   page.drawText(fitText(label, bold, 9.5, 130), { x: MOBILE.margin, y: y - 14, size: 9.5, font: bold, color: ink });
   drawRightText(page, regular, `смещение ${formatMillimeters(offsetMm)}`, right, y - 14, 7.5, muted);
   page.drawText("ДЛИНА ПОДВЕСА", { x: MOBILE.margin, y: y - 32, size: 6.4, font: regular, color: muted });
-  drawRightText(page, bold, formatMillimeters(lengthMm), right, y - 34, 14, ink);
+  drawRightText(page, regular, formatMillimeters(lengthMm), right, y - 34, 14, ink);
   drawHorizontalLine(page, MOBILE.margin, right, y - MOBILE.pointHeight, 0.35, line);
   return y - MOBILE.pointHeight;
 }
 
 function drawMeta(page: PDFPage, regular: PDFFont, bold: PDFFont, label: string, value: string, x: number, y: number, maxWidth: number) {
   page.drawText(label, { x, y, size: 6.3, font: regular, color: muted });
-  page.drawText(fitText(value, bold, 8.8, maxWidth), { x, y: y - 12, size: 8.8, font: bold, color: ink });
+  page.drawText(fitText(value, regular, 8.8, maxWidth), { x, y: y - 12, size: 8.8, font: regular, color: ink });
 }
 
 function drawFooters(document: PDFDocument, font: PDFFont, pageWidth: number, margin: number, y: number, includeBrand: boolean) {
@@ -337,7 +339,7 @@ function containedDimensions(image: PDFImage, maxWidth: number, maxHeight: numbe
 
 function drawContainedImage(page: PDFPage, image: PDFImage, x: number, y: number, maxWidth: number, maxHeight: number) {
   const dimensions = containedDimensions(image, maxWidth, maxHeight);
-  page.drawRectangle({ x, y, width: maxWidth, height: maxHeight, color: rgb(0.95, 0.945, 0.93) });
+  page.drawRectangle({ x, y, width: maxWidth, height: maxHeight, color: drawingSurface });
   page.drawImage(image, {
     x: x + (maxWidth - dimensions.width) / 2,
     y: y + (maxHeight - dimensions.height) / 2,

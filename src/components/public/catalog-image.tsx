@@ -9,8 +9,8 @@ export function CatalogImage({ imageUrl, alt, compact = false }: CatalogImagePro
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[1.7rem] bg-[#e9e5dc] ${
-        compact ? "aspect-[1.18/1]" : "aspect-[4/3]"
+      className={`relative overflow-hidden rounded-[0.75rem] bg-[#e9e5dc] ${
+        compact ? "aspect-[0.84/1]" : "aspect-[4/3]"
       }`}
     >
       {src ? (
@@ -30,7 +30,7 @@ export function CatalogImage({ imageUrl, alt, compact = false }: CatalogImagePro
           </div>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 rounded-[1.7rem] ring-1 ring-inset ring-black/5" />
+      <div className="pointer-events-none absolute inset-0 rounded-[0.75rem] ring-1 ring-inset ring-black/5" />
     </div>
   );
 }

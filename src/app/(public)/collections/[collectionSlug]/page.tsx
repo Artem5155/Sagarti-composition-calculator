@@ -50,26 +50,26 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
 
   return (
     <main className="min-h-[calc(100vh-12rem)]">
-      <section className="mx-auto max-w-[116rem] px-4 pb-16 pt-10 sm:px-8 sm:pb-24 sm:pt-16 lg:px-10">
+      <section className="mx-auto max-w-[116rem] px-4 pb-10 pt-2 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
         <Breadcrumbs items={[{ label: "Коллекции", href: "/" }, { label: collection.name }]} />
 
-        <div className="mt-16 max-w-5xl sm:mt-24">
+        <div className="collection-hero mx-auto mt-2 max-w-5xl text-center sm:mt-24">
           <p className="eyebrow">Шаг 2 · коллекция</p>
-          <h1 className="serif-display mt-5 break-words text-[clamp(3.8rem,9vw,9.5rem)] text-black">
+          <h1 className="serif-display mt-3 break-words text-[clamp(3.8rem,8vw,8.5rem)] text-black sm:mt-5">
             {collection.name}
           </h1>
           {collection.description ? (
-            <p className="mt-8 max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
+            <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-neutral-600 sm:text-lg">
               {collection.description}
             </p>
           ) : null}
         </div>
       </section>
 
-      <section className="border-t border-neutral-200 bg-white">
-        <div className="mx-auto max-w-[116rem] px-4 py-16 sm:px-8 sm:py-24 lg:px-10">
+      <section className="collection-compositions">
+        <div className="mx-auto max-w-[116rem] px-4 py-10 sm:px-8 sm:py-16 lg:px-10">
           <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="serif-display text-6xl text-black sm:text-8xl lg:text-[8.5rem]">
+            <h2 className="serif-display text-3xl text-black sm:text-6xl lg:text-7xl">
               Композиции
             </h2>
             <span className="text-sm text-neutral-500">
@@ -78,7 +78,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           </div>
 
           {collection.compositions.length > 0 ? (
-            <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-8 sm:gap-y-14 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {collection.compositions.map((composition) => (
                 <CompositionCard
                   key={composition.id}

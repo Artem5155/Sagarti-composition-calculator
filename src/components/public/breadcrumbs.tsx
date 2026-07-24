@@ -7,6 +7,7 @@ type Breadcrumb = {
 
 export function Breadcrumbs({ items }: { items: Breadcrumb[] }) {
   return (
+    <div className="hidden sm:block">
     <nav aria-label="Хлебные крошки">
       <ol className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-500 sm:text-sm">
         {items.map((item, index) => (
@@ -25,5 +26,6 @@ export function Breadcrumbs({ items }: { items: Breadcrumb[] }) {
         ))}
       </ol>
     </nav>
+    </div>
   );
 }
