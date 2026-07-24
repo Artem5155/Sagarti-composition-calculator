@@ -15,13 +15,13 @@ import {
 export type SuspensionReportFormat = "a4" | "mobile";
 
 const FONT_PATH = path.join(process.cwd(), "public", "fonts");
-const paper = rgb(1, 1, 1);
+const printPaper = rgb(1, 1, 1);
 const ink = rgb(0.031, 0.031, 0.031);
 const muted = rgb(0.427, 0.416, 0.392);
 const line = rgb(0.91, 0.9, 0.87);
 const strongLine = rgb(0.76, 0.745, 0.71);
 const surface = rgb(0.961, 0.953, 0.933);
-const drawingSurface = rgb(0.914, 0.898, 0.863);
+const drawingSurface = printPaper;
 
 const A4 = {
   width: 595.28,
@@ -170,7 +170,7 @@ function countGroupRows(rows: SuspensionReportTableRow[], firstRow: SuspensionRe
 }
 
 function drawPageBase(page: PDFPage, width: number, height: number) {
-  page.drawRectangle({ x: 0, y: 0, width, height, color: paper });
+  page.drawRectangle({ x: 0, y: 0, width, height, color: printPaper });
 }
 
 function drawA4FirstHeader(page: PDFPage, regular: PDFFont, bold: PDFFont, report: SuspensionReportData) {
@@ -339,7 +339,7 @@ function containedDimensions(image: PDFImage, maxWidth: number, maxHeight: numbe
 
 function drawContainedImage(page: PDFPage, image: PDFImage, x: number, y: number, maxWidth: number, maxHeight: number) {
   const dimensions = containedDimensions(image, maxWidth, maxHeight);
-  page.drawRectangle({ x, y, width: maxWidth, height: maxHeight, color: drawingSurface });
+  page.drawRectangle({ x, y, width: maxWidth, height: maxHeight, color: printPaper });
   page.drawImage(image, {
     x: x + (maxWidth - dimensions.width) / 2,
     y: y + (maxHeight - dimensions.height) / 2,

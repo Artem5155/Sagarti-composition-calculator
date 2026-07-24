@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="min-h-screen bg-[#fbfaf7] text-neutral-950">
+    <div className="admin-ui min-h-screen bg-white text-neutral-950">
       {children}
     </div>
   );

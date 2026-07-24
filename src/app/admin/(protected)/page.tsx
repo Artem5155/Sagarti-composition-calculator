@@ -13,7 +13,6 @@ export default async function AdminPage() {
     select: {
       id: true,
       name: true,
-      slug: true,
       imageUrl: true,
       isActive: true,
       description: true,
@@ -31,16 +30,15 @@ export default async function AdminPage() {
 
       {collections.length > 0 ? (
         <section className="admin-surface mt-8 overflow-hidden">
-          <div className="hidden grid-cols-[4rem_1fr_0.8fr_auto_auto] gap-4 border-b border-neutral-200 bg-[#fbfaf7] px-6 py-4 text-xs font-medium uppercase tracking-wider text-neutral-500 md:grid">
+          <div className="hidden grid-cols-[4rem_1fr_auto_auto] gap-4 border-b border-neutral-200 bg-[#fbfaf7] px-6 py-4 text-xs font-medium uppercase tracking-wider text-neutral-500 md:grid">
             <span>Обложка</span>
             <span>Название</span>
-            <span>Slug</span>
             <span>Композиции</span>
             <span className="w-44" />
           </div>
           <div className="divide-y divide-neutral-200">
             {collections.map((collection) => (
-              <article key={collection.id} className="grid gap-4 px-5 py-5 transition hover:bg-neutral-50 md:grid-cols-[4rem_1fr_0.8fr_auto_auto] md:items-center md:px-6">
+              <article key={collection.id} className="grid gap-4 px-5 py-5 transition hover:bg-neutral-50 md:grid-cols-[4rem_1fr_auto_auto] md:items-center md:px-6">
                 <div className="hidden aspect-square overflow-hidden rounded-xl bg-[#e9e5dc] md:block">
                   {collection.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -53,9 +51,7 @@ export default async function AdminPage() {
                     {!collection.isActive ? <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">Неактивна</span> : null}
                   </div>
                   {collection.description ? <p className="mt-1 line-clamp-1 text-sm text-neutral-500 md:hidden">{collection.description}</p> : null}
-                  <p className="mt-1 break-all text-xs text-neutral-500 md:hidden">{collection.slug}</p>
                 </div>
-                <span className="hidden break-all text-sm text-neutral-600 md:block">{collection.slug}</span>
                 <span className="text-sm text-neutral-500">{collection._count.compositions} комп.</span>
                 <div className="flex flex-col gap-1 sm:flex-row md:justify-end">
                 <Link href={`/admin/collections/${collection.id}`} className="admin-secondary-button w-full md:w-28">

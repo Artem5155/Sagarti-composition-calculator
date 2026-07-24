@@ -40,7 +40,15 @@ body {
   overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "MacanPanWeb", Arial, Helvetica, sans-serif;
+}
+
+body h1,
+body h2,
+body h3,
+body h4 {
+  font-family: "Sharp Serif Text PanEuro Light", Georgia, serif;
+  font-weight: 300;
 }
 
 a {
@@ -64,7 +72,7 @@ input {
 }
 
 @layer components {
-  .public-ui {
+.public-ui {
     font-family: "MacanPanWeb", Arial, Helvetica, sans-serif;
   }
 
@@ -75,6 +83,40 @@ input {
   .public-ui .serif-display {
     font-family: "Sharp Serif Text PanEuro Light", Georgia, serif;
     font-weight: 300;
+  }
+
+  .admin-ui {
+    font-family: "MacanPanWeb", Arial, Helvetica, sans-serif;
+  }
+
+  .admin-ui h1,
+  .admin-ui h2,
+  .admin-ui h3,
+  .admin-ui h4,
+  .admin-ui .serif-display {
+    font-family: "Sharp Serif Text PanEuro Light", Georgia, serif;
+    font-weight: 300;
+  }
+
+  .admin-nav-shell {
+    border-bottom: 0;
+  }
+
+  .admin-ui .admin-surface {
+    border-color: var(--line);
+    background: #fff;
+    border-radius: 1.5rem;
+  }
+
+  .admin-ui .admin-input {
+    border-color: var(--line);
+    border-radius: 1rem;
+    background: #fff;
+  }
+
+  .admin-ui .admin-secondary-button {
+    border-color: var(--line);
+    background: #fff;
   }
 
   .collection-card .eyebrow,
@@ -138,4 +180,8 @@ input {
   .admin-label {
     @apply block text-sm font-medium text-neutral-800;
   }
+}
+
+.composition-page nav[aria-label="Хлебные крошки"] {
+  display: none;
 }

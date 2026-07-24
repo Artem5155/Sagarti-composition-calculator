@@ -5,9 +5,9 @@ type Breadcrumb = {
   href?: string;
 };
 
-export function Breadcrumbs({ items }: { items: Breadcrumb[] }) {
+export function Breadcrumbs({ items, className = "" }: { items: Breadcrumb[]; className?: string }) {
   return (
-    <div className="hidden sm:block">
+    <div className={`hidden sm:block ${className}`}>
     <nav aria-label="Хлебные крошки">
       <ol className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-500 sm:text-sm">
         {items.map((item, index) => (

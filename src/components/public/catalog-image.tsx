@@ -9,7 +9,7 @@ export function CatalogImage({ imageUrl, alt, compact = false }: CatalogImagePro
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[0.75rem] bg-[#e9e5dc] ${
+      className={`group/image relative overflow-hidden rounded-[0.5rem] bg-[#e9e5dc] ${
         compact ? "aspect-[0.84/1]" : "aspect-[4/3]"
       }`}
     >
@@ -20,7 +20,7 @@ export function CatalogImage({ imageUrl, alt, compact = false }: CatalogImagePro
           src={src}
           alt={alt}
           loading="lazy"
-          className="size-full object-cover transition duration-700 group-hover:scale-[1.025]"
+          className="size-full object-cover transition duration-700 group-hover/image:scale-[1.025]"
         />
       ) : (
         <div className="absolute inset-0 grid place-items-center" aria-hidden="true">
@@ -30,7 +30,7 @@ export function CatalogImage({ imageUrl, alt, compact = false }: CatalogImagePro
           </div>
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 rounded-[0.75rem] ring-1 ring-inset ring-black/5" />
+      <div className="pointer-events-none absolute inset-0 rounded-[0.5rem] ring-1 ring-inset ring-black/5" />
     </div>
   );
 }

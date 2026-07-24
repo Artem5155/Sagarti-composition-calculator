@@ -115,7 +115,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
   }
 
   return (
-    <div className="rounded-[2rem] border border-neutral-200 bg-[#fbfaf7]">
+    <div className="overflow-hidden rounded-[2rem] border border-neutral-200 bg-[#fbfaf7]">
       <div className="grid lg:grid-cols-[0.72fr_1.28fr]">
         <div className="min-w-0 border-b border-neutral-200 p-6 sm:p-10 lg:border-b-0 lg:border-r">
           <p className="eyebrow">Калькулятор</p>
@@ -168,7 +168,7 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
           </form>
         </div>
 
-        <div ref={resultsRef} className="min-w-0 bg-white p-4 sm:p-10">
+        <div ref={resultsRef} className="min-w-0 rounded-r-[2rem] bg-white p-4 sm:p-10">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="eyebrow">Результат</p>
@@ -191,7 +191,6 @@ export function SuspensionCalculator({ compositionId, elements }: SuspensionCalc
                     <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                       <div>
                         <h4 className="text-xl font-semibold text-black">{element.name}</h4>
-                        <p className="mt-1 text-xs text-neutral-500">Label элемента: {element.label}</p>
                       </div>
                       <span className="text-xs text-neutral-500">
                         {element.mountPoints.length} точек крепления

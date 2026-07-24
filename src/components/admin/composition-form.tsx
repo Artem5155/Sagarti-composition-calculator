@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 
 import { createCompositionAction, createCompositionInCollectionAction, updateCompositionAction } from "@/actions/compositions";
 import { ElementsEditor, type EditableElement } from "@/components/admin/elements-editor";
@@ -38,8 +38,7 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
       : createCompositionAction;
   const [state, formAction] = useActionState(action, initialActionState);
   const [name, setName] = useState(composition?.name || "");
-  const [slug, setSlug] = useState(composition?.slug || "");
-  const slugEditedManually = useRef(false);
+  const [slug, setSlug] = useState(composition?.slug || slugify(composition?.name || ""));
   const [elements, setElements] = useState<EditableElement[]>(
     composition?.elements.map((element) => ({
       key: element.id,
@@ -68,7 +67,7 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
 
   function updateName(nextName: string) {
     setName(nextName);
-    if (!slugEditedManually.current) setSlug(slugify(nextName));
+    setSlug(slugify(nextName));
   }
 
   return (
@@ -83,6 +82,10 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
       ) : null}
 
       <div className="admin-surface grid gap-6 p-5 sm:p-8 lg:grid-cols-2">
+        <FormField label="Название" name="name" error={state.fieldErrors?.name}>
+          <input id="name" name="name" required maxLength={160} value={name} onChange={(event) => updateName(event.target.value)} className="admin-input" />
+        </FormField>
+
         {fixedCollection ? (
           <div>
             <input type="hidden" name="collectionId" value={fixedCollection.id} />
@@ -97,16 +100,7 @@ export function CompositionForm({ collections, fixedCollection, composition }: C
           </FormField>
         )}
 
-        <FormField label="Название" name="name" error={state.fieldErrors?.name}>
-          <input id="name" name="name" required maxLength={160} value={name} onChange={(event) => updateName(event.target.value)} className="admin-input" />
-        </FormField>
-
-        <FormField label="Slug" name="slug" hint="Генерируется из названия и уникален внутри коллекции" error={state.fieldErrors?.slug}>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input id="slug" name="slug" required maxLength={120} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={slug} onChange={(event) => { slugEditedManually.current = true; setSlug(event.target.value); }} className="admin-input min-w-0 flex-1" />
-            <button type="button" onClick={() => { setSlug(slugify(name)); slugEditedManually.current = false; }} className="admin-secondary-button shrink-0">Сгенерировать</button>
-          </div>
-        </FormField>
+        <input type="hidden" name="slug" value={slug} />
 
         <CompositionImageField
           label="Фото для карточки"
@@ -155,9 +149,18 @@ type CompositionImageFieldProps = {
 };
 
 function CompositionImageField({ label, hint, urlName, fileName, removeName, currentUrl, error }: CompositionImageFieldProps) {
+  const [isMarkedForRemoval, setIsMarkedForRemoval] = useState(false);
+
+  function requestRemoval() {
+    if (window.confirm(`Удалить текущее изображение «${label}» после сохранения композиции?`)) {
+      setIsMarkedForRemoval(true);
+    }
+  }
+
   return (
     <FormField label={label} name={fileName} hint={hint} error={error}>
       <div className="space-y-3">
+        <input type="hidden" name={removeName} value={isMarkedForRemoval ? "true" : "false"} />
         <input id={urlName} name={urlName} type="url" defaultValue={currentUrl || ""} placeholder="https://example.com/image.jpg" className="admin-input" />
         <p className="text-xs text-neutral-500">Или загрузите файл — он заменит указанную ссылку.</p>
         <input id={fileName} name={fileName} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="block w-full cursor-pointer rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm text-neutral-700 file:mr-4 file:rounded-full file:border-0 file:bg-black file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-neutral-800" />
@@ -168,10 +171,15 @@ function CompositionImageField({ label, hint, urlName, fileName, removeName, cur
           </div>
         ) : null}
         {currentUrl ? (
-          <label className="flex items-center gap-2 text-xs text-neutral-600">
-            <input type="checkbox" name={removeName} value="true" className="size-4 rounded border-neutral-300" />
-            Удалить текущее изображение
-          </label>
+          isMarkedForRemoval ? (
+            <button type="button" onClick={() => setIsMarkedForRemoval(false)} className="text-xs text-neutral-600 underline underline-offset-4">
+              Отменить удаление изображения
+            </button>
+          ) : (
+            <button type="button" onClick={requestRemoval} className="text-xs text-red-700 underline underline-offset-4">
+              Удалить текущее изображение
+            </button>
+          )
         ) : null}
       </div>
     </FormField>

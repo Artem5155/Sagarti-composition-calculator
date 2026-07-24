@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { DrawingViewer } from "@/components/public/drawing-viewer";
 import { SuspensionCalculator } from "@/components/public/suspension-calculator";
 import { prisma } from "@/lib/prisma";
@@ -65,16 +64,8 @@ export default async function CompositionPage({ params }: CompositionPageProps) 
   if (!composition) notFound();
 
   return (
-    <main className="min-h-[calc(100vh-12rem)]">
+    <main className="composition-page min-h-[calc(100vh-12rem)]">
       <section className="mx-auto max-w-[116rem] px-4 pb-10 pt-2 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
-        <Breadcrumbs
-          items={[
-            { label: "Коллекции", href: "/" },
-            { label: composition.collection.name, href: `/collections/${composition.collection.slug}` },
-            { label: composition.name },
-          ]}
-        />
-
         <div className="mt-2 grid items-start gap-8 lg:mt-4 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
           <div className="composition-hero text-center lg:text-left">
             <p className="eyebrow">Шаг 3 · композиция</p>

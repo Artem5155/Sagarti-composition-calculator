@@ -16,7 +16,7 @@ export default async function AdminLoginPage() {
     <main className="grid min-h-screen place-items-center px-4 py-10 sm:py-16">
       <section className="admin-surface w-full max-w-md p-6 sm:p-9">
         <Link href="/" className="inline-flex items-center gap-3">
-          <Image src="/brand/logo.png" alt="Sagarti" width={40} height={40} className="size-10 rounded-full object-cover" priority />
+          <Image src="/brand/logo.png" alt="Sagarti" width={40} height={40} className="size-10 object-contain" priority />
           <span>
             <span className="block font-semibold tracking-tight">Sagarti</span>
             <span className="block text-xs text-neutral-500">Администрирование</span>

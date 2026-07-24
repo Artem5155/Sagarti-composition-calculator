@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 
 import { createCollectionAction, updateCollectionAction } from "@/actions/collections";
 import { SubmitButton } from "@/components/admin/submit-button";
@@ -24,17 +24,11 @@ export function CollectionForm({ collection }: CollectionFormProps) {
     : createCollectionAction;
   const [state, formAction] = useActionState(action, initialActionState);
   const [name, setName] = useState(collection?.name || "");
-  const [slug, setSlug] = useState(collection?.slug || "");
-  const slugEditedManually = useRef(false);
+  const [slug, setSlug] = useState(collection?.slug || slugify(collection?.name || ""));
 
   function updateName(nextName: string) {
     setName(nextName);
-    if (!slugEditedManually.current) setSlug(slugify(nextName));
-  }
-
-  function regenerateSlug() {
-    setSlug(slugify(name));
-    slugEditedManually.current = false;
+    setSlug(slugify(nextName));
   }
 
   return (
@@ -58,31 +52,7 @@ export function CollectionForm({ collection }: CollectionFormProps) {
           />
         </AdminField>
 
-        <AdminField
-          label="Slug"
-          name="slug"
-          hint="Генерируется из названия, но его можно изменить вручную"
-          error={state.fieldErrors?.slug}
-        >
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              id="slug"
-              name="slug"
-              required
-              maxLength={120}
-              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-              value={slug}
-              onChange={(event) => {
-                slugEditedManually.current = true;
-                setSlug(event.target.value);
-              }}
-              className="admin-input min-w-0 flex-1"
-            />
-            <button type="button" onClick={regenerateSlug} className="admin-secondary-button shrink-0">
-              Сгенерировать
-            </button>
-          </div>
-        </AdminField>
+        <input type="hidden" name="slug" value={slug} />
 
         <div className="lg:col-span-2">
           <AdminField label="Описание" name="description" error={state.fieldErrors?.description}>

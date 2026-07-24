@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { CompositionCard } from "@/components/public/composition-card";
 import { prisma } from "@/lib/prisma";
 
@@ -51,9 +50,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   return (
     <main className="min-h-[calc(100vh-12rem)]">
       <section className="mx-auto max-w-[116rem] px-4 pb-10 pt-2 sm:px-8 sm:pb-16 sm:pt-16 lg:px-10">
-        <Breadcrumbs items={[{ label: "Коллекции", href: "/" }, { label: collection.name }]} />
-
-        <div className="collection-hero mx-auto mt-2 max-w-5xl text-center sm:mt-24">
+        <div className="collection-hero mx-auto mt-6 max-w-5xl text-center sm:mt-28">
           <p className="eyebrow">Шаг 2 · коллекция</p>
           <h1 className="serif-display mt-3 break-words text-[clamp(3.8rem,8vw,8.5rem)] text-black sm:mt-5">
             {collection.name}

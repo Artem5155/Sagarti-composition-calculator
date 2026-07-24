@@ -18,7 +18,6 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
     select: {
       id: true,
       name: true,
-      slug: true,
       description: true,
       isActive: true,
       compositions: {
@@ -26,7 +25,6 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
         select: {
           id: true,
           name: true,
-          slug: true,
           description: true,
           previewImageUrl: true,
           drawingImageUrl: true,
@@ -51,10 +49,6 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
 
       <section className="admin-surface mt-8 p-5 sm:p-7">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <p className="eyebrow">Slug</p>
-            <p className="mt-2 break-all text-sm text-neutral-800">{collection.slug}</p>
-          </div>
           <div>
             <p className="eyebrow">Статус</p>
             <p className="mt-2 text-sm text-neutral-800">{collection.isActive ? "Активна в публичном каталоге" : "Неактивна"}</p>
@@ -88,7 +82,7 @@ export default async function CollectionAdminPage({ params }: CollectionAdminPag
                       <h3 className="font-medium text-neutral-950">{composition.name}</h3>
                       {!composition.isActive ? <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-600">Неактивна</span> : null}
                     </div>
-                    <p className="mt-1 break-all text-xs text-neutral-500">{composition.slug} · {composition._count.elements} эл.</p>
+                    <p className="mt-1 text-xs text-neutral-500">{composition._count.elements} эл.</p>
                     {composition.description ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600">{composition.description}</p> : null}
                   </div>
                   <div className="flex flex-wrap gap-2 md:justify-end">
